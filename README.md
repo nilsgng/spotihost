@@ -5,7 +5,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)](https://www.python.org/)
 [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![GitHub stars](https://img.shields.io/github/stars/nilsgenge/spotihost?style=for-the-badge&logo=github&label=Stars)](https://github.com/nilsgenge/spotihost/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/nilsgng/spotihost?style=for-the-badge&logo=github&label=Stars)](https://github.com/nilsgng/spotihost/stargazers)
 
 </div>
 
@@ -127,7 +127,7 @@ SpotiHost uses a pre-built Docker image by default. Just clone the repo for conf
 
 ```bash
 # Clone the repository
-git clone https://github.com/nilsgenge/spotihost.git
+git clone https://github.com/nilsgng/spotihost.git
 cd spotihost
 
 # Create your config file
@@ -180,7 +180,7 @@ For local development with hot reload and seperate frontend container:
 
 ```bash
 # Clone the repository
-git clone https://github.com/nilsgenge/spotihost.git
+git clone https://github.com/nilsgng/spotihost.git
 cd spotihost
 
 # Create your config file
