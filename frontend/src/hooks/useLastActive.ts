@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import type { UsePlayerReturn } from "./usePlayerDetails";
 
 interface UseLastActiveReturn {
@@ -8,75 +7,42 @@ interface UseLastActiveReturn {
   error: string | null;
 }
 
+const formatAgo = (seconds: number): string => {
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+};
+
 const useLastActive = (
   mostRecentTimestamp: Date | null | undefined,
   playerData: UsePlayerReturn,
 ): UseLastActiveReturn => {
-  const [value, setValue] = useState<string>("");
-  const [title, setTitle] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  if (playerData.isLoading) {
+    return { value: "", title: "Last Active", loading: true, error: null };
+  }
 
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
+  if (playerData.isPlaying) {
+    return { value: "Active Now", title: "", loading: false, error: null };
+  }
 
-    try {
-      if (playerData.isLoading) {
-        setLoading(true);
-        setTitle("Last Active");
-        return;
-      }
+  if (!mostRecentTimestamp || isNaN(mostRecentTimestamp.getTime())) {
+    return { value: "-", title: "Last active", loading: false, error: null };
+  }
 
-      if (playerData.isPlaying) {
-        setValue("Active Now");
-        setTitle("");
-        setLoading(false);
-        return;
-      }
+  const diffInSeconds = Math.floor(
+    (new Date().getTime() - mostRecentTimestamp.getTime()) / 1000,
+  );
 
-      if (
-        !mostRecentTimestamp ||
-        !(mostRecentTimestamp instanceof Date) ||
-        isNaN(mostRecentTimestamp.getTime())
-      ) {
-        setValue("-");
-        setTitle("Last active");
-        setLoading(false);
-        return;
-      }
+  if (diffInSeconds < 300) {
+    return { value: "Active now", title: "", loading: false, error: null };
+  }
 
-      const now = new Date();
-      const diffInSeconds = Math.floor(
-        (now.getTime() - mostRecentTimestamp.getTime()) / 1000,
-      );
-
-      let calculatedValue = "";
-      let calculatedTitle = "Last active";
-
-      if (diffInSeconds < 300) {
-        calculatedValue = "Active now";
-        calculatedTitle = "";
-      } else if (diffInSeconds < 3600) {
-        calculatedValue = `${Math.floor(diffInSeconds / 60)}m ago`;
-      } else if (diffInSeconds < 86400) {
-        calculatedValue = `${Math.floor(diffInSeconds / 3600)}h ago`;
-      } else {
-        calculatedValue = `${Math.floor(diffInSeconds / 86400)}d ago`;
-      }
-
-      setValue(calculatedValue);
-      setTitle(calculatedTitle);
-    } catch (err) {
-      console.error("Error calculating last active time:", err);
-      setError("Data unavailable");
-      setValue("");
-    } finally {
-      setLoading(false);
-    }
-  }, [mostRecentTimestamp, playerData]);
-
-  return { value, title, loading, error };
+  return {
+    value: formatAgo(diffInSeconds),
+    title: "Last active",
+    loading: false,
+    error: null,
+  };
 };
 
 export default useLastActive;

@@ -4,7 +4,7 @@ import {
   useDateRange,
   dateRanges,
   type DateRangeKey,
-} from "../../context/DateRangeContext";
+} from "../../hooks/useDateRange";
 
 const DateRangePicker: React.FC = () => {
   const { selectedRange, setSelectedRange } = useDateRange();

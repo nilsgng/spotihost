@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  type TooltipContentProps,
 } from "recharts";
 import type { Bucket } from "../../types/charts";
 import styles from "./chart.module.scss";
@@ -33,7 +34,7 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
     displayValue: bucket.value,
   }));
 
-  const CustomTooltip = ({ active, payload }: any) => {
+  const renderTooltip = ({ active, payload }: TooltipContentProps) => {
     if (active && payload && payload.length) {
       const bucket: Bucket = payload[0].payload;
       return (
@@ -91,7 +92,7 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
             }
           />
           <Tooltip
-            content={<CustomTooltip />}
+            content={renderTooltip}
             cursor={{
               stroke: "var(--cursor-line)",
               strokeWidth: 1,

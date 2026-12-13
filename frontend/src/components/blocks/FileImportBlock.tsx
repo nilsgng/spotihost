@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   FaUpload,
   FaCheckCircle,
@@ -37,10 +37,59 @@ const FileImportBlock: React.FC = () => {
   const [stats, setStats] = useState<ImportStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchImportJobs = useCallback(
+    () =>
+      fetch(`/api/imports/jobs`)
+        .then((response) => {
+          if (!response.ok) throw new Error("Failed to fetch jobs");
+          return response.json();
+        })
+        .then((data: FileImportStatus[]) => setFiles(data))
+        .catch((err) => {
+          console.error("Error fetching jobs:", err);
+          setError("Failed to load import jobs");
+        }),
+    [],
+  );
+
+  const fetchStats = useCallback(
+    () =>
+      fetch(`/api/imports/stats`)
+        .then((response) => {
+          if (!response.ok) throw new Error("Failed to fetch stats");
+          return response.json();
+        })
+        .then((data: ImportStats) => setStats(data))
+        .catch((err) => console.error("Error fetching stats:", err)),
+    [],
+  );
+
+  const pollJobStatus = useCallback(
+    async (jobId: number) => {
+      try {
+        const response = await fetch(`/api/imports/jobs/${jobId}`);
+        if (!response.ok) return;
+
+        const updatedJob = await response.json();
+
+        setFiles((prev) =>
+          prev.map((file) => (file.id === jobId ? updatedJob : file)),
+        );
+
+        if (updatedJob.status === "completed" || updatedJob.status === "failed") {
+          fetchStats();
+        }
+      } catch (err) {
+        console.error(`Error polling job ${jobId}:`, err);
+      }
+    },
+    [fetchStats],
+  );
+
   useEffect(() => {
     fetchImportJobs();
     fetchStats();
-  }, []);
+  }, [fetchImportJobs, fetchStats]);
 
   // Poll for progress updates on active jobs
   useEffect(() => {
@@ -57,49 +106,7 @@ const FileImportBlock: React.FC = () => {
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [files]);
-
-  const fetchImportJobs = async () => {
-    try {
-      const response = await fetch(`/api/imports/jobs`);
-      if (!response.ok) throw new Error("Failed to fetch jobs");
-      const data = await response.json();
-      setFiles(data);
-    } catch (err) {
-      console.error("Error fetching jobs:", err);
-      setError("Failed to load import jobs");
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`/api/imports/stats`);
-      if (!response.ok) throw new Error("Failed to fetch stats");
-      const data = await response.json();
-      setStats(data);
-    } catch (err) {
-      console.error("Error fetching stats:", err);
-    }
-  };
-
-  const pollJobStatus = async (jobId: number) => {
-    try {
-      const response = await fetch(`/api/imports/jobs/${jobId}`);
-      if (!response.ok) return;
-
-      const updatedJob = await response.json();
-
-      setFiles((prev) =>
-        prev.map((file) => (file.id === jobId ? updatedJob : file)),
-      );
-
-      if (updatedJob.status === "completed" || updatedJob.status === "failed") {
-        fetchStats();
-      }
-    } catch (err) {
-      console.error(`Error polling job ${jobId}:`, err);
-    }
-  };
+  }, [files, pollJobStatus]);
 
   const handleFileSelect = async (selectedFiles: FileList | null) => {
     if (!selectedFiles || isUploading) return;
@@ -136,9 +143,9 @@ const FileImportBlock: React.FC = () => {
 
       /* const result = await response.json(); */
       await fetchImportJobs();
-    } catch (err: any) {
+    } catch (err) {
       console.error("Upload error:", err);
-      setError(err.message || "Failed to upload file");
+      setError(err instanceof Error ? err.message : "Failed to upload file");
     }
   };
 
@@ -163,9 +170,9 @@ const FileImportBlock: React.FC = () => {
 
       setFiles((prev) => prev.filter((file) => file.id !== fileId));
       fetchStats();
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete error:", err);
-      setError(err.message || "Failed to delete job");
+      setError(err instanceof Error ? err.message : "Failed to delete job");
     }
   };
 
@@ -181,9 +188,9 @@ const FileImportBlock: React.FC = () => {
       }
 
       await pollJobStatus(fileId);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Retry error:", err);
-      setError(err.message || "Failed to retry job");
+      setError(err instanceof Error ? err.message : "Failed to retry job");
     }
   };
 

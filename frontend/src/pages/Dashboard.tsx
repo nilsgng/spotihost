@@ -1,7 +1,7 @@
 import { type FC } from "react";
 import pageStyles from "../styles/page.module.scss";
 import { useNavigate } from "react-router-dom";
-import { useDateRange } from "../context/DateRangeContext";
+import { useDateRange } from "../hooks/useDateRange";
 
 import DateRangePicker from "../components/blocks/DateRangePicker";
 import Separator from "../components/ui/Separator";

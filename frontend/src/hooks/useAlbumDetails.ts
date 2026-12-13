@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import type { AdvancedAlbum } from "../types/types";
+import { useFetch } from "./useFetch";
 
 interface UseAlbumDetailsReturn {
   album: AdvancedAlbum | null;
@@ -10,44 +10,9 @@ interface UseAlbumDetailsReturn {
 export const useAlbumDetails = (
   spotifyId: string | undefined,
 ): UseAlbumDetailsReturn => {
-  const [album, setAlbum] = useState<AdvancedAlbum | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!spotifyId) {
-      setAlbum(null);
-      setLoading(false);
-      return;
-    }
-
-    const fetchAlbumDetails = async () => {
-      try {
-        setLoading(true);
-
-        const response = await fetch(`/api/album/${spotifyId}`);
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error("Album not found");
-          }
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data: AdvancedAlbum = await response.json();
-        setAlbum(data);
-        setError(null);
-      } catch (err) {
-        console.error("Error fetching album details:", err);
-        setError("Failed to load album details");
-        setAlbum(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAlbumDetails();
-  }, [spotifyId]);
-
-  return { album, loading, error };
+  const { data, loading, error } = useFetch<AdvancedAlbum>(
+    spotifyId ? `/api/album/${spotifyId}` : null,
+    "Failed to load album details",
+  );
+  return { album: data, loading, error };
 };

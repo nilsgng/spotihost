@@ -1,9 +1,7 @@
 import { type CSSProperties, type FC } from "react";
 import ContentBlock from "../ui/ContentBlock";
 import ElementBlock from "../ui/ElementBlock";
-import { useTopArtists } from "../../hooks/useTopArtists";
-import { useTopTracks } from "../../hooks/useTopTracks";
-import { useTopAlbums } from "../../hooks/useTopAlbums";
+import { useFetch } from "../../hooks/useFetch";
 
 import type {
   SimpleArtist,
@@ -34,30 +32,23 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
   style,
   className = "",
 }) => {
-  let data: (SimpleArtist | SimpleTrack | SimpleAlbum)[] = [];
-  let title = "";
-  let loading = false;
-  let error: string | null = null;
+  const titles: Record<RankingType, string> = {
+    artists: "Top Artists",
+    tracks: "Top Songs",
+    albums: "Top Albums",
+  };
+  const title = titles[type];
 
-  if (type === "artists") {
-    const result = useTopArtists(startDate, endDate, limit);
-    data = result.topArtists;
-    loading = result.loading;
-    error = result.error;
-    title = "Top Artists";
-  } else if (type === "tracks") {
-    const result = useTopTracks(startDate, endDate, limit);
-    data = result.topTracks;
-    loading = result.loading;
-    error = result.error;
-    title = "Top Songs";
-  } else if (type === "albums") {
-    const result = useTopAlbums(startDate, endDate, limit);
-    data = result.topAlbums;
-    loading = result.loading;
-    error = result.error;
-    title = "Top Albums";
-  }
+  const result = useFetch<(SimpleArtist | SimpleTrack | SimpleAlbum)[]>(
+    `/api/top/top-${type}?${new URLSearchParams({
+      start: startDate,
+      end: endDate,
+      limit: String(limit),
+    })}`,
+    `Failed to load ${type}`,
+  );
+  const data = result.data ?? [];
+  const { loading, error } = result;
 
   const getItemDetails = (item: SimpleArtist | SimpleTrack | SimpleAlbum) => {
     let title_url: string | undefined;

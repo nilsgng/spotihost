@@ -15,12 +15,14 @@ import Callback from "./pages/Callback";
 import Artist from "./pages/Artist";
 import Track from "./pages/Track";
 import Album from "./pages/Album";
-import { HealthProvider, useHealth } from "./context/HealthContext";
+import { HealthProvider } from "./context/HealthContext";
+import { useHealth } from "./hooks/useHealth";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Analytics from "./pages/Analytics";
 import Welcome from "./pages/Welcome";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { useAuth } from "./hooks/useAuth";
 
 const AppContent: React.FC = () => {
   const { statusComponent } = useHealth();

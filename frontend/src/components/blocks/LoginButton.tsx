@@ -1,36 +1,31 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Skeleton } from "../ui/Skeleton";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../hooks/useAuth";
 import styles from "./LoginButton.module.scss";
 
 const LoginButton: React.FC = () => {
   const navigate = useNavigate();
   const { logout, isLoggingOut } = useAuth();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ name: string; image: string } | null>(
+    null,
+  );
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // get user data to display
-  const fetchUser = async () => {
-    try {
-      const response = await fetch(`/api/auth/me`);
-      if (response.ok) {
-        const data = await response.json();
-        setUser(data);
-      } else {
-        setUser(null);
-      }
-    } catch (error) {
-      setUser(null);
-    } finally {
-      setLoadingAuth(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchUser = () => {
+      fetch(`/api/auth/me`)
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .then((data) => {
+          setUser(data);
+          setLoadingAuth(false);
+        });
+    };
+
     fetchUser();
     window.addEventListener("focus", fetchUser);
     return () => {

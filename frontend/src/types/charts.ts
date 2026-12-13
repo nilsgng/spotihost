@@ -37,7 +37,7 @@ export interface PieBucket {
   value: number;
   percentage: number;
   color?: string | undefined;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface PieChartResponse {

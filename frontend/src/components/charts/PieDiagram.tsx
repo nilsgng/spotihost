@@ -6,6 +6,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  type LegendPayload,
+  type TooltipContentProps,
 } from "recharts";
 import type { PieBucket } from "../../types/charts";
 import styles from "./chart.module.scss";
@@ -21,15 +23,15 @@ interface PieDiagramProps {
   tooltipLabels?: Record<string, string>;
 }
 
-const CustomLegend = (props: any) => (
+const CustomLegend = ({ payload = [] }: { payload?: readonly LegendPayload[] }) => (
   <div className={styles.chartLegend}>
-    {props.payload.map((entry: any, index: number) => (
+    {payload.map((entry, index) => (
       <div key={index} className={styles.chartLegendItem}>
         <div
           className={styles.chartLegendColor}
           style={{ backgroundColor: entry.color }}
         />
-        <span className={styles.chartLegendLabel}>{entry.payload.label}</span>
+        <span className={styles.chartLegendLabel}>{(entry.payload as PieBucket | undefined)?.label}</span>
       </div>
     ))}
   </div>
@@ -62,7 +64,10 @@ const PieDiagram: React.FC<PieDiagramProps> = ({
   const chartMargin = isMobile
     ? { top: 20, right: 10, bottom: 60, left: 10 }
     : { top: 40, right: 60, bottom: 80, left: 60 };
-  const CustomTooltip = ({ active, payload }: any) => {
+  const renderTooltip = ({
+    active,
+    payload,
+  }: TooltipContentProps) => {
     if (active && payload && payload.length) {
       const item: PieBucket = payload[0].payload;
 
@@ -126,7 +131,7 @@ const PieDiagram: React.FC<PieDiagramProps> = ({
               />
             ))}
           </Pie>
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={renderTooltip} />
           {showLegend && (
             <Legend
               verticalAlign="bottom"

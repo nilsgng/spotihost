@@ -32,33 +32,32 @@ export const useSettings = (): UseSettingsReturn => {
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchSettings = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const response = await fetch(`/api/settings/`);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch settings: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setSettings(data);
-
-      // Initialize local values with fetched data
-      const initialLocalValues: { [key: string]: string } = {};
-      Object.keys(data).forEach((key) => {
-        initialLocalValues[key] = data[key].value;
-      });
-      setLocalValues(initialLocalValues);
-    } catch (err) {
-      console.error("Failed to fetch settings:", err);
-      setError(err instanceof Error ? err.message : "Failed to fetch settings");
-    } finally {
-      setLoading(false);
-    }
-  }, [`/api/`]);
+  const loadSettings = useCallback(
+    () =>
+      fetch(`/api/settings/`)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Failed to fetch settings: ${response.status}`);
+          }
+          return response.json() as Promise<Settings>;
+        })
+        .then((data) => {
+          setSettings(data);
+          const initialLocalValues: { [key: string]: string } = {};
+          Object.keys(data).forEach((key) => {
+            initialLocalValues[key] = data[key].value;
+          });
+          setLocalValues(initialLocalValues);
+        })
+        .catch((err) => {
+          console.error("Failed to fetch settings:", err);
+          setError(
+            err instanceof Error ? err.message : "Failed to fetch settings",
+          );
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   const setLocalValue = useCallback((key: string, value: string) => {
     setLocalValues((prev) => ({
@@ -119,53 +118,54 @@ export const useSettings = (): UseSettingsReturn => {
         setSavingKey(null);
       }
     },
-    [`/api/`, localValues, settings],
+    [localValues, settings],
   );
 
-  const resetSetting = useCallback(
-    async (key: string) => {
-      setSavingKey(key);
-      setSavedKey(null);
-      setError(null);
+  const resetSetting = useCallback(async (key: string) => {
+    setSavingKey(key);
+    setSavedKey(null);
+    setError(null);
 
-      try {
-        const response = await fetch(`/api/settings/${key}/reset`, {
-          method: "POST",
-        });
+    try {
+      const response = await fetch(`/api/settings/${key}/reset`, {
+        method: "POST",
+      });
 
-        if (!response.ok) {
-          throw new Error(`Failed to reset setting: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        setSettings((prev) => ({
-          ...prev,
-          [key]: { ...prev[key], value: data.value },
-        }));
-
-        setLocalValues((prev) => ({
-          ...prev,
-          [key]: data.value,
-        }));
-
-        setSavedKey(key);
-        setTimeout(() => setSavedKey(null), 2000);
-      } catch (err) {
-        console.error("Failed to reset setting:", err);
-        setError(
-          err instanceof Error ? err.message : "Failed to reset setting",
-        );
-      } finally {
-        setSavingKey(null);
+      if (!response.ok) {
+        throw new Error(`Failed to reset setting: ${response.status}`);
       }
-    },
-    [`/api/`],
-  );
+
+      const data = await response.json();
+
+      setSettings((prev) => ({
+        ...prev,
+        [key]: { ...prev[key], value: data.value },
+      }));
+
+      setLocalValues((prev) => ({
+        ...prev,
+        [key]: data.value,
+      }));
+
+      setSavedKey(key);
+      setTimeout(() => setSavedKey(null), 2000);
+    } catch (err) {
+      console.error("Failed to reset setting:", err);
+      setError(err instanceof Error ? err.message : "Failed to reset setting");
+    } finally {
+      setSavingKey(null);
+    }
+  }, []);
+
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    await loadSettings();
+  }, [loadSettings]);
 
   useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+    loadSettings();
+  }, [loadSettings]);
 
   return {
     settings,
@@ -177,6 +177,6 @@ export const useSettings = (): UseSettingsReturn => {
     setLocalValue,
     saveSetting,
     resetSetting,
-    refetch: fetchSettings,
+    refetch,
   };
 };

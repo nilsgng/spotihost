@@ -2,7 +2,7 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import LoginButton from "../blocks/LoginButton";
 import SearchBar from "../ui/SearchBar";
-import { useHealth } from "../../context/HealthContext";
+import { useHealth } from "../../hooks/useHealth";
 import styles from "./Navbar.module.scss";
 
 const Navbar: React.FC = () => {

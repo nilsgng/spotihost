@@ -33,29 +33,35 @@ export function useHealthCheck(): UseHealthCheckReturn {
   const [error, setError] = useState<Error | null>(null);
   const [networkError, setNetworkError] = useState<Error | null>(null);
 
-  const fetchHealth = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      setNetworkError(null);
-      const response = await fetch(`/api/health`);
-      const data: HealthCheck = await response.json();
-      setHealth(data);
-      setNetworkError(null);
-    } catch (err) {
-      // Network error means backend is completely unreachable
-      const error = err instanceof Error ? err : new Error("Failed to fetch health status");
-      setNetworkError(error);
-      setHealth(null);
-      setError(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadHealth = useCallback(
+    () =>
+      fetch(`/api/health`)
+        .then((response) => response.json() as Promise<HealthCheck>)
+        .then((data) => {
+          setHealth(data);
+          setNetworkError(null);
+        })
+        .catch((err) => {
+          const error =
+            err instanceof Error ? err : new Error("Failed to fetch health status");
+          setNetworkError(error);
+          setHealth(null);
+          setError(error);
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
+
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setNetworkError(null);
+    await loadHealth();
+  }, [loadHealth]);
 
   useEffect(() => {
-    fetchHealth();
-  }, [fetchHealth]);
+    loadHealth();
+  }, [loadHealth]);
 
   const isHealthy = health?.status === "healthy";
   const isDatabaseHealthy = health?.checks.database.status === "healthy";
@@ -66,7 +72,7 @@ export function useHealthCheck(): UseHealthCheckReturn {
     health,
     loading,
     error,
-    refetch: fetchHealth,
+    refetch,
     isHealthy,
     isDatabaseHealthy,
     isBackendHealthy,

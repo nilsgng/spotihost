@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useDateRange } from "../context/DateRangeContext";
+import { useDateRange } from "./useDateRange";
 import type { Listen } from "../types/types";
 
 interface RecentListensResult {

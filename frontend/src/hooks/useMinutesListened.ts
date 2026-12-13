@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useFetch } from "./useFetch";
 
 interface UseMinutesListenedReturn {
   value: number;
@@ -10,36 +10,9 @@ export const useMinutesListened = (
   start: string,
   end: string,
 ): UseMinutesListenedReturn => {
-  const [minutesListened, setMinutesListened] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchMinutesListened = async () => {
-    try {
-      const response = await fetch(
-        `/api/stats/minutes?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      setMinutesListened(data.minutes_listened || 0);
-      setError(null);
-    } catch (err) {
-      console.error("Error fetching minutes listened:", err);
-      setError("Failed to load minutes listened");
-      setMinutesListened(0);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchMinutesListened();
-  }, [start, end]);
-
-  return { value: minutesListened, loading, error };
+  const { data, loading, error } = useFetch<{ minutes_listened?: number }>(
+    `/api/stats/minutes?${new URLSearchParams({ start, end })}`,
+    "Failed to load minutes listened",
+  );
+  return { value: data?.minutes_listened ?? 0, loading, error };
 };

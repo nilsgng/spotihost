@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import type { SearchResponse } from "../types/types";
+import { useFetch } from "./useFetch";
 
 interface UseSearchResult {
   results: SearchResponse | null;
@@ -9,59 +10,22 @@ interface UseSearchResult {
 
 export const useSearch = (
   query: string,
-  debounceMs: number = 300
+  debounceMs: number = 300,
 ): UseSearchResult => {
-  const [results, setResults] = useState<SearchResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const trimmed = query.trim();
+  const [debounced, setDebounced] = useState(trimmed);
 
   useEffect(() => {
-    const trimmed = query.trim();
+    const timer = setTimeout(() => setDebounced(trimmed), debounceMs);
+    return () => clearTimeout(timer);
+  }, [trimmed, debounceMs]);
 
-    if (trimmed.length < 2) {
-      setResults(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+  const active = trimmed.length >= 2 && debounced.length >= 2;
+  const { data, loading, error } = useFetch<SearchResponse>(
+    active ? `/api/search?q=${encodeURIComponent(debounced)}` : null,
+    "Search failed",
+  );
 
-    const timer = setTimeout(async () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal }
-        );
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data: SearchResponse = await response.json();
-        setResults(data);
-      } catch (err: any) {
-        if (err.name === "AbortError") return;
-        setError("Search failed");
-        setResults(null);
-      } finally {
-        setLoading(false);
-      }
-    }, debounceMs);
-
-    return () => {
-      clearTimeout(timer);
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, [query, debounceMs]);
-
-  return { results, loading, error };
+  if (!active) return { results: null, loading: false, error: null };
+  return { results: data, loading: loading || debounced !== trimmed, error };
 };

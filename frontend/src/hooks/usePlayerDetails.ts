@@ -81,9 +81,80 @@ export interface UsePlayerReturn {
   refetch: () => Promise<void>;
 }
 
+type PlayerStatus = Omit<UsePlayerReturn, "refetch">;
+
+const toPlayerStatus = (data: PlayerData): PlayerStatus => {
+  if (!data.item) {
+    return {
+      playerActive: false,
+      isLoading: false,
+      error: null,
+      isPlaying: false,
+      shuffleState: false,
+      repeatState: "off",
+      deviceType: data.device?.type || "-",
+      songName: "Nothing Playing",
+      artistName: "-",
+      imageUrl: "",
+      isExplicit: false,
+      songUrl: "#",
+      contextType: null,
+      contextUrl: null,
+    };
+  }
+
+  const item = data.item;
+  let songName = "";
+  let artistName = "";
+  let imageUrl = "";
+  let isExplicit = false;
+  const songUrl = item.external_urls.spotify;
+
+  if (item.type === "track") {
+    songName = item.name;
+    artistName = item.artists.map((a) => a.name).join(", ");
+    isExplicit = item.explicit;
+    imageUrl =
+      item.album.images.length > 0
+        ? item.album.images[item.album.images.length - 1].url
+        : "";
+  } else if (item.type === "episode") {
+    songName = item.name;
+    artistName = item.show.publisher;
+    imageUrl =
+      item.show.images.length > 0
+        ? item.show.images[item.show.images.length - 1].url
+        : "";
+  }
+
+  let contextType = null;
+  let contextUrl = null;
+
+  if (data.context) {
+    contextType = data.context.type;
+    contextUrl = data.context.external_urls?.spotify || null;
+  }
+
+  return {
+    playerActive: true,
+    isLoading: false,
+    error: null,
+    isPlaying: data.is_playing,
+    shuffleState: data.shuffle_state,
+    repeatState: data.repeat_state,
+    deviceType: data.device?.type || "Unknown",
+    songName,
+    artistName,
+    imageUrl,
+    isExplicit,
+    songUrl,
+    contextType,
+    contextUrl,
+  };
+};
+
 export const usePlayerDetails = (): UsePlayerReturn => {
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
-  const [status, setStatus] = useState<UsePlayerReturn>({
+  const [status, setStatus] = useState<PlayerStatus>({
     playerActive: false,
     isLoading: true,
     error: null,
@@ -98,112 +169,28 @@ export const usePlayerDetails = (): UsePlayerReturn => {
     songUrl: "#",
     contextType: null,
     contextUrl: null,
-    refetch: async () => {},
   });
 
-  const fetchData = useCallback(async () => {
-    try {
-      // Only show loading state if this is the first load
-      if (!hasLoadedOnce) {
-        setStatus((prev) => ({ ...prev, isLoading: true, error: null }));
-      }
-
-      const response = await fetch(`/api/currently-playing`);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data: PlayerData = await response.json();
-
-      // Nothing playing (204 response or no item)
-      if (!data.item) {
-        setStatus((prev) => ({
-          ...prev,
-          playerActive: false,
-          isLoading: false,
-          error: null,
-          isPlaying: false,
-          shuffleState: false,
-          repeatState: "off",
-          deviceType: data.device?.type || "-",
-          songName: "Nothing Playing",
-          artistName: "-",
-          imageUrl: "",
-          isExplicit: false,
-          songUrl: "#",
-          contextType: null,
-          contextUrl: null,
-        }));
-        setHasLoadedOnce(true);
-        return;
-      }
-
-      const item = data.item;
-      let songName = "";
-      let artistName = "";
-      let imageUrl = "";
-      let isExplicit = false;
-      const songUrl = item.external_urls.spotify;
-
-      if (item.type === "track") {
-        songName = item.name;
-        artistName = item.artists.map((a) => a.name).join(", ");
-        isExplicit = item.explicit;
-        imageUrl =
-          item.album.images.length > 0
-            ? item.album.images[item.album.images.length - 1].url
-            : "";
-      } else if (item.type === "episode") {
-        songName = item.name;
-        artistName = item.show.publisher;
-        imageUrl =
-          item.show.images.length > 0
-            ? item.show.images[item.show.images.length - 1].url
-            : "";
-      }
-
-      let contextType = null;
-      let contextUrl = null;
-
-      if (data.context) {
-        contextType = data.context.type;
-        contextUrl = data.context.external_urls?.spotify || null;
-      }
-
-      setStatus((prev) => ({
-        ...prev,
-        playerActive: true,
-        isLoading: false,
-        error: null,
-        isPlaying: data.is_playing,
-        shuffleState: data.shuffle_state,
-        repeatState: data.repeat_state,
-        deviceType: data.device?.type || "Unknown",
-        songName,
-        artistName,
-        imageUrl,
-        isExplicit,
-        songUrl,
-        contextType,
-        contextUrl,
-      }));
-
-      setHasLoadedOnce(true);
-    } catch (err) {
-      console.error("Failed to fetch player details:", err);
-      setStatus((prev) => ({
-        ...prev,
-        isLoading: false,
-        error: "Failed to fetch player details",
-      }));
-      setHasLoadedOnce(true);
-    }
-  }, [hasLoadedOnce]);
-
-  useEffect(() => {
-    setStatus((prev) => ({ ...prev, refetch: fetchData }));
-  }, [fetchData]);
+  const fetchData = useCallback(
+    () =>
+      fetch(`/api/currently-playing`)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json() as Promise<PlayerData>;
+        })
+        .then((data) => setStatus(toPlayerStatus(data)))
+        .catch((err) => {
+          console.error("Failed to fetch player details:", err);
+          setStatus((prev) => ({
+            ...prev,
+            isLoading: false,
+            error: "Failed to fetch player details",
+          }));
+        }),
+    [],
+  );
 
   useEffect(() => {
     fetchData();
@@ -215,5 +202,5 @@ export const usePlayerDetails = (): UsePlayerReturn => {
     };
   }, [fetchData]);
 
-  return status;
+  return { ...status, refetch: fetchData };
 };

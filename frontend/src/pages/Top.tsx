@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import pageStyles from "../styles/page.module.scss";
 import styles from "./Top.module.scss";
 import { Link } from "react-router-dom";
-import { useDateRange } from "../context/DateRangeContext";
+import { useDateRange } from "../hooks/useDateRange";
 import DateRangePicker from "../components/blocks/DateRangePicker";
 import Separator from "../components/ui/Separator";
 import TopRankingBlock from "../components/blocks/TopRankingBlock";

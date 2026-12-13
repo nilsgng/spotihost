@@ -7,6 +7,8 @@ import {
   ResponsiveContainer,
   Cell,
   LabelList,
+  type LabelProps,
+  type TooltipContentProps,
 } from "recharts";
 import type { Bucket } from "../../types/charts";
 import styles from "./chart.module.scss";
@@ -24,7 +26,7 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
   height = 350,
   valueFormatter = (val) => `${val}`,
 }) => {
-  const CustomTooltip = ({ active, payload }: any) => {
+  const renderTooltip = ({ active, payload }: TooltipContentProps) => {
     if (active && payload && payload.length) {
       const bucket: Bucket = payload[0].payload;
       return (
@@ -39,12 +41,11 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
     return null;
   };
 
-  const renderTopLabel = (props: any) => {
-    const { x, y, width, value } = props;
+  const renderTopLabel = ({ x, y, width, value }: LabelProps) => {
     return (
       <text
-        x={x + width / 2}
-        y={y - 6}
+        x={Number(x) + Number(width) / 2}
+        y={Number(y) - 6}
         fill="var(--white)"
         textAnchor="middle"
         style={{
@@ -53,7 +54,7 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
           filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.3))",
         }}
       >
-        {valueFormatter(value)}
+        {valueFormatter(Number(value))}
       </text>
     );
   };
@@ -89,7 +90,7 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
             interval={0}
           />
           <Tooltip
-            content={<CustomTooltip />}
+            content={renderTooltip}
             cursor={{ fill: cursorFill }}
             wrapperStyle={{ outline: "none" }}
           />

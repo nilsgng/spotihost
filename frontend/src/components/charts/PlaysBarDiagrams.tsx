@@ -5,7 +5,7 @@ import {
   useMonthData,
   useYearData,
 } from "../../hooks/useBarChartData";
-import type { CategoricalBucket } from "../../types/charts";
+import type { Bucket, CategoricalBucket } from "../../types/charts";
 
 // Shared components
 const EmptyState: React.FC<{ message: string }> = ({ message }) => (
@@ -27,7 +27,7 @@ interface BaseProps {
   color?: string;
 }
 
-const adaptBuckets = (data: CategoricalBucket[]): any[] =>
+const adaptBuckets = (data: CategoricalBucket[]): Bucket[] =>
   data.map((bucket) => ({
     label: bucket.label,
     value: bucket.value,
@@ -60,7 +60,7 @@ export const DayOfWeekBarDiagram: React.FC<DayOfWeekProps> = ({
       data={adaptBuckets(data)}
       height={height}
       color={color}
-      valueFormatter={(val: any) => `${val}`}
+      valueFormatter={(val) => `${val}`}
     />
   );
 };
@@ -90,7 +90,7 @@ export const MonthBarDiagram: React.FC<MonthProps> = ({
       data={adaptBuckets(data)}
       height={height}
       color={color}
-      valueFormatter={(val: any) => `${val}`}
+      valueFormatter={(val) => `${val}`}
     />
   );
 };
@@ -120,7 +120,7 @@ export const YearBarDiagram: React.FC<YearProps> = ({
       data={adaptBuckets(data)}
       height={height}
       color={color}
-      valueFormatter={(val: any) => `${val}`}
+      valueFormatter={(val) => `${val}`}
     />
   );
 };
@@ -152,7 +152,7 @@ export const PlaysBarDiagram: React.FC<PlaysBarDiagramProps> = ({
       data={adaptBuckets(data)}
       height={height}
       color={color}
-      valueFormatter={(val: any) => `${val}`}
+      valueFormatter={(val) => `${val}`}
     />
   );
 };
