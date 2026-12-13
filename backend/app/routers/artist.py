@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 import requests
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
-from app.models import Album, Artist, Listen, Song, Track, track_artists, track_album, album_artists
+from app.models import Album, AlbumGroup, Artist, Listen, Song, Track, track_artists, track_album, album_artists
 from app.schemas import AdvancedArtist, ArtistCreate, ArtistLink, ArtistOut, SimpleAlbum, SimpleTrack
 from app.database import get_db
 from app.utils.spotify import enrich_artist_images, get_valid_spotify_token
@@ -109,18 +109,24 @@ def get_artist_details(spotify_id: str, db: Session = Depends(get_db)):
         .filter(Song.song_id.in_(song_ids))
     }
 
-    album_stats = (
-        db.query(Album.spotify_id, func.count(Listen.listen_id))
+    group_ids = {a.group_id for a in artist.albums}
+    group_stats = (
+        db.query(Album.group_id, func.count(func.distinct(Listen.listen_id)))
         .join(track_album, track_album.c.album_id == Album.album_id)
-        .join(Track, Track.track_id == track_album.c.track_id)
-        .join(Listen, Listen.track_id == Track.track_id)
-        .join(album_artists, album_artists.c.album_id == Album.album_id)
-        .filter(album_artists.c.artist_id == artist.artist_id)
+        .join(Listen, Listen.track_id == track_album.c.track_id)
+        .filter(Album.group_id.in_(group_ids))
         .filter((Listen.skipped == False) | (Listen.skipped == None))
-        .group_by(Album.spotify_id)
+        .group_by(Album.group_id)
         .all()
     )
-    album_listen_map = {sp_id: count for sp_id, count in album_stats}
+    group_listen_map = dict(group_stats)
+    group_primaries = {
+        group.group_id: group.primary_album
+        for group in db.query(AlbumGroup)
+        .options(joinedload(AlbumGroup.primary_album).joinedload(Album.artists))
+        .filter(AlbumGroup.group_id.in_(group_ids))
+    }
+    fallback_albums = {a.group_id: a for a in artist.albums}
 
     followers = 0
     popularity = 0
@@ -142,8 +148,9 @@ def get_artist_details(spotify_id: str, db: Session = Depends(get_db)):
         pass
 
     final_albums: list[SimpleAlbum] = []
-    for album in artist.albums:
-        count = album_listen_map.get(album.spotify_id, 0)
+    for group_id in group_ids:
+        album = group_primaries.get(group_id) or fallback_albums[group_id]
+        count = group_listen_map.get(group_id, 0)
         
         final_albums.append(
             SimpleAlbum(

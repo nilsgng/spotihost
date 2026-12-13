@@ -10,6 +10,7 @@ from app.models import (
     Artist, 
     Track, 
     Song, 
+    AlbumGroup, 
     track_artists, 
     track_album, 
 )
@@ -140,21 +141,31 @@ def get_top_albums(
         start_datetime = datetime.fromisoformat(start)
         end_datetime = datetime.fromisoformat(end)
 
-        top_albums = (
+        top_groups = (
             db.query(
-                Album, 
+                Album.group_id,
                 func.count(distinct(Listen.listen_id)).label("listen_count")
             )
-            .options(joinedload(Album.artists))
             .join(track_album, Album.album_id == track_album.c.album_id)
             .join(Listen, Listen.track_id == track_album.c.track_id)
             .filter(Listen.played_at.between(start_datetime, end_datetime))
             .filter((Listen.skipped == False) | (Listen.skipped == None))
-            .group_by(Album.album_id)
-            .order_by(func.count(distinct(Listen.listen_id)).desc())
+            .group_by(Album.group_id)
+            .order_by(func.count(distinct(Listen.listen_id)).desc(), Album.group_id)
             .limit(limit)
             .all()
         )
+        primaries = {
+            group.group_id: group.primary_album
+            for group in db.query(AlbumGroup)
+            .options(joinedload(AlbumGroup.primary_album).joinedload(Album.artists))
+            .filter(AlbumGroup.group_id.in_([g for g, _ in top_groups]))
+        }
+        top_albums = [
+            (primaries[group_id], count)
+            for group_id, count in top_groups
+            if primaries.get(group_id)
+        ]
 
         result = []
         for album, listen_count in top_albums:

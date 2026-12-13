@@ -57,22 +57,29 @@ MERGED_SQL = """
         SELECT
             al.spotify_id, al.name, al.image_url_small,
             COALESCE(sa.secondary_info, ''), 'album' AS type,
-            similarity(al.name, :query) AS sim,
+            nm.sim AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM albums al
+        FROM (
+            SELECT m.group_id, MAX(similarity(m.name, :query)) AS sim
+            FROM albums m
+            WHERE m.name ILIKE :prefix OR m.name % :query
+            GROUP BY m.group_id
+        ) nm
+        JOIN album_groups g ON g.group_id = nm.group_id
+        JOIN albums al ON al.album_id = g.primary_album_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
             FROM album_artists aa JOIN artists ar ON aa.artist_id = ar.artist_id
             WHERE aa.album_id = al.album_id
         ) sa ON true
         LEFT JOIN LATERAL (
-            SELECT COUNT(l.listen_id) AS listen_count
+            SELECT COUNT(DISTINCT l.listen_id) AS listen_count
             FROM listens l
             JOIN track_album tal ON l.track_id = tal.track_id
-            WHERE tal.album_id = al.album_id
+            JOIN albums ga ON ga.album_id = tal.album_id
+            WHERE ga.group_id = nm.group_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
-        WHERE al.name ILIKE :prefix OR al.name % :query
     ) combined
     ORDER BY (0.6 * sim + 0.4 * ln(listen_count + 1) / NULLIF(MAX(ln(listen_count + 1)) OVER (), 0)) DESC
     LIMIT 8
@@ -130,20 +137,27 @@ MERGED_ILIKE_SQL = """
             COALESCE(sa.secondary_info, ''), 'album' AS type,
             0 AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM albums al
+        FROM (
+            SELECT m.group_id, 0 AS sim
+            FROM albums m
+            WHERE m.name ILIKE :like
+            GROUP BY m.group_id
+        ) nm
+        JOIN album_groups g ON g.group_id = nm.group_id
+        JOIN albums al ON al.album_id = g.primary_album_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
             FROM album_artists aa JOIN artists ar ON aa.artist_id = ar.artist_id
             WHERE aa.album_id = al.album_id
         ) sa ON true
         LEFT JOIN LATERAL (
-            SELECT COUNT(l.listen_id) AS listen_count
+            SELECT COUNT(DISTINCT l.listen_id) AS listen_count
             FROM listens l
             JOIN track_album tal ON l.track_id = tal.track_id
-            WHERE tal.album_id = al.album_id
+            JOIN albums ga ON ga.album_id = tal.album_id
+            WHERE ga.group_id = nm.group_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
-        WHERE al.name ILIKE :like
     ) combined
     ORDER BY listen_count DESC
     LIMIT 8

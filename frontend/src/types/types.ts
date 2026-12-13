@@ -64,6 +64,16 @@ export interface AdvancedTrack {
   versions?: TrackVersion[];
 }
 
+export interface AlbumVersion {
+  spotify_id: string;
+  name: string;
+  album_type: string | null;
+  release_date: string | null;
+  total_tracks: number;
+  cover_url: string;
+  listen_count: number;
+}
+
 export interface AdvancedAlbum {
   name: string;
   artists: SimpleArtist[];
@@ -74,6 +84,7 @@ export interface AdvancedAlbum {
   listen_count: number;
   tracks: SimpleTrack[];
   album_type: string;
+  versions?: AlbumVersion[];
 }
 
 export interface AdvancedArtist {

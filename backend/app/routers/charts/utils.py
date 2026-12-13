@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session, Query
 from sqlalchemy import func
 from app.models import Listen, Track, Artist, Album, track_artists, track_album
 from app.songs import song_id_subquery
+from app.album_groups import album_group_subquery
+from sqlalchemy import select
 from zoneinfo import ZoneInfo
 from dateutil import rrule
 
@@ -56,7 +58,13 @@ def apply_entity_filter(
     if track_id:
         return query.filter(Track.song_id == song_id_subquery(track_id))
     elif album_id:
-        return query.join(track_album).join(Album).filter(Album.spotify_id == album_id)
+        return query.filter(
+            Track.track_id.in_(
+                select(track_album.c.track_id)
+                .join(Album, Album.album_id == track_album.c.album_id)
+                .where(Album.group_id == album_group_subquery(album_id))
+            )
+        )
     elif artist_id:
         return query.join(track_artists).join(Artist).filter(Artist.spotify_id == artist_id)
     

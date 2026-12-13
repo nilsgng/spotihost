@@ -160,6 +160,15 @@ class AdvancedTrack(BaseModel):
     explicit: bool
     versions: List[TrackVersion] = []
 
+class AlbumVersion(BaseModel):
+    spotify_id: str
+    name: str
+    album_type: Optional[str] = None
+    release_date: Optional[str] = None
+    total_tracks: int
+    cover_url: str
+    listen_count: int
+
 class AdvancedAlbum(BaseModel):
     name: str
     artists: List[SimpleArtist]
@@ -170,6 +179,7 @@ class AdvancedAlbum(BaseModel):
     listen_count: int
     tracks: List[SimpleTrack]
     album_type: str
+    versions: List[AlbumVersion] = []
 
 class AdvancedArtist(BaseModel):
     spotify_id: str

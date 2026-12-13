@@ -3,17 +3,22 @@ import requests
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 from app.models import Album, Listen, Track, track_album, track_artists
-from app.schemas import AdvancedAlbum, AlbumCreate, AlbumOut, ArtistLink, SimpleArtist, SimpleTrack
+from app.schemas import AdvancedAlbum, AlbumCreate, AlbumOut, AlbumVersion, ArtistLink, SimpleArtist, SimpleTrack
 from app.database import get_db
 from app.utils.spotify import enrich_artist_images, get_valid_spotify_token
 from app.ingestion import create_or_get_artist, create_or_get_album, parse_date, get_image_qualities
+from app.songs import lock_tracks_shared, normalize_name
+from app.album_groups import new_album_group
 
 router = APIRouter(prefix="/album", tags=["album"])
 
 @router.post("/", response_model=AlbumOut)
 def create_album(album: AlbumCreate, db: Session = Depends(get_db)):
-    db_album = Album(**album.model_dump())
+    lock_tracks_shared(db)
+    db_album = Album(**album.model_dump(), group_id=new_album_group(db).group_id)
     db.add(db_album)
+    db.flush()
+    db_album.group.primary_album_id = db_album.album_id
     db.commit()
     db.refresh(db_album)
     return db_album
@@ -57,50 +62,68 @@ def get_album_details(spotify_id: str, db: Session = Depends(get_db)):
         except Exception as e:
             raise HTTPException(status_code=404, detail=f"Album not found: {str(e)}")
 
-    # album listens
+    group_albums = (
+        db.query(Album)
+        .options(
+            joinedload(Album.artists),
+            joinedload(Album.tracks).joinedload(Track.artists),
+        )
+        .filter(Album.group_id == album.group_id)
+        .all()
+    )
+    primary = next(
+        (a for a in group_albums if a.album_id == album.group.primary_album_id), album
+    )
+    group_album_ids = [a.album_id for a in group_albums]
+    group_tracks = {t.track_id: t for a in group_albums for t in a.tracks}
+
+    not_skipped = (Listen.skipped == False) | (Listen.skipped == None)
+
     album_listen_count: int = (
-        db.query(func.count(Listen.listen_id))
-        .join(Track, Track.track_id == Listen.track_id)
-        .join(track_album)
-        .filter(track_album.c.album_id == album.album_id)
-        .filter((Listen.skipped == False) | (Listen.skipped == None))
+        db.query(func.count(func.distinct(Listen.listen_id)))
+        .join(track_album, track_album.c.track_id == Listen.track_id)
+        .filter(track_album.c.album_id.in_(group_album_ids))
+        .filter(not_skipped)
         .scalar()
         or 0
     )
 
-    # track listens
-    db_tracks_map = {t.spotify_id: t for t in album.tracks}
-    
-    song_listen_counts = (
+    edition_counts = dict(
+        db.query(track_album.c.album_id, func.count(Listen.listen_id))
+        .join(Listen, Listen.track_id == track_album.c.track_id)
+        .filter(track_album.c.album_id.in_(group_album_ids))
+        .filter(not_skipped)
+        .group_by(track_album.c.album_id)
+        .all()
+    )
+
+    song_count_map = dict(
         db.query(Track.song_id, func.count(Listen.listen_id))
         .join(Listen, Listen.track_id == Track.track_id)
-        .filter(Track.song_id.in_({t.song_id for t in album.tracks}))
-        .filter((Listen.skipped == False) | (Listen.skipped == None))
+        .filter(Track.song_id.in_({t.song_id for t in group_tracks.values()}))
+        .filter(not_skipped)
         .group_by(Track.song_id)
         .all()
     )
-    song_count_map = dict(song_listen_counts)
-    listen_count_map = {
-        t.track_id: song_count_map.get(t.song_id, 0) for t in album.tracks
+    db_tracks_map = {t.spotify_id: t for t in group_tracks.values()}
+    name_count_map = {
+        normalize_name(t.name): song_count_map.get(t.song_id, 0)
+        for t in group_tracks.values()
     }
 
-    # artists listens
-    artist_ids = [a.artist_id for a in album.artists]
-    artist_listen_counts = (
+    artist_ids = [a.artist_id for a in primary.artists]
+    artist_listen_count_map = dict(
         db.query(track_artists.c.artist_id, func.count(Listen.listen_id))
-        .join(Track, track_artists.c.track_id == Track.track_id)
-        .join(Listen, Track.track_id == Listen.track_id)
+        .join(Listen, Listen.track_id == track_artists.c.track_id)
         .filter(track_artists.c.artist_id.in_(artist_ids))
-        .filter((Listen.skipped == False) | (Listen.skipped == None))
+        .filter(not_skipped)
         .group_by(track_artists.c.artist_id)
         .all()
     )
-    artist_listen_count_map = {aid: count for aid, count in artist_listen_counts}
 
     artists: list[SimpleArtist] = []
-    for a in album.artists:
+    for a in primary.artists:
         enrich_artist_images(a, db)
-
         artists.append(
             SimpleArtist(
                 spotify_id=a.spotify_id,
@@ -113,87 +136,94 @@ def get_album_details(spotify_id: str, db: Session = Depends(get_db)):
     popularity = 0
     final_tracks: list[SimpleTrack] = []
 
-    # api data
     try:
         token = get_valid_spotify_token(db)
         if token:
-            url = f"https://api.spotify.com/v1/albums/{spotify_id}"
-            headers = {"Authorization": f"Bearer {token}"}
-            
-            response = requests.get(url, headers=headers, timeout=5)
+            response = requests.get(
+                f"https://api.spotify.com/v1/albums/{primary.spotify_id}",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5,
+            )
 
             if response.status_code == 200:
                 data = response.json()
-                
                 popularity = data.get("popularity", 0)
-                
-                sp_items = data.get("tracks", {}).get("items", [])
 
-                for item in sp_items:
+                for item in data.get("tracks", {}).get("items", []):
                     sp_id = item.get("id")
                     if not sp_id:
                         continue
-                    
+
                     db_track = db_tracks_map.get(sp_id)
-                    
                     if db_track:
-                        count = listen_count_map.get(db_track.track_id, 0)
+                        count = song_count_map.get(db_track.song_id, 0)
                     else:
-                        count = 0
-                    
-                    track_artists_links = [
-                        ArtistLink(name=a["name"], url=f"/artist/{a['id']}")
-                        for a in item.get("artists", [])
-                    ]
+                        count = name_count_map.get(normalize_name(item.get("name", "")), 0)
 
                     final_tracks.append(
                         SimpleTrack(
                             spotify_id=sp_id,
                             name=item["name"],
-                            cover_url=album.image_url_small or "", 
+                            cover_url=primary.image_url_small or "",
                             listen_count=count,
-                            artists=track_artists_links,
+                            artists=[
+                                ArtistLink(name=a["name"], url=f"/artist/{a['id']}")
+                                for a in item.get("artists", [])
+                            ],
                         )
                     )
 
     except Exception:
         pass
 
-    # api fallback
     if not final_tracks:
-        for db_track in album.tracks:
-            count = listen_count_map.get(db_track.track_id, 0)
-            
-            track_artists_links = [
-                ArtistLink(name=a.name, url=f"/artist/{a.spotify_id}")
-                for a in db_track.artists
-            ]
-
+        seen_songs: set[int] = set()
+        for db_track in sorted(group_tracks.values(), key=lambda t: t.track_id):
+            if db_track.song_id in seen_songs:
+                continue
+            seen_songs.add(db_track.song_id)
             final_tracks.append(
                 SimpleTrack(
                     spotify_id=db_track.spotify_id,
                     name=db_track.name,
-                    cover_url=db_track.image_url_small or album.image_url_small or "",
-                    listen_count=count,
-                    artists=track_artists_links,
+                    cover_url=db_track.image_url_small or primary.image_url_small or "",
+                    listen_count=song_count_map.get(db_track.song_id, 0),
+                    artists=[
+                        ArtistLink(name=a.name, url=f"/artist/{a.spotify_id}")
+                        for a in db_track.artists
+                    ],
                 )
             )
 
+    versions = sorted(
+        (
+            AlbumVersion(
+                spotify_id=a.spotify_id,
+                name=a.name,
+                album_type=a.album_type,
+                release_date=a.release_date.isoformat() if a.release_date else None,
+                total_tracks=a.total_tracks or 0,
+                cover_url=a.image_url_small or "",
+                listen_count=edition_counts.get(a.album_id, 0),
+            )
+            for a in group_albums
+        ),
+        key=lambda v: v.release_date or "",
+        reverse=True,
+    )
+
     return AdvancedAlbum(
-        name=album.name,
+        name=primary.name,
         artists=artists,
-        release_date=album.release_date.isoformat() if album.release_date else "", # type: ignore
+        release_date=primary.release_date.isoformat() if primary.release_date else "",  # type: ignore
         total_tracks=len(final_tracks),
-        image_url=album.image_url_medium or "",
+        image_url=primary.image_url_medium or "",
         popularity=popularity,
         listen_count=album_listen_count,
         tracks=final_tracks,
-        album_type=album.album_type or "",
+        album_type=primary.album_type or "",
+        versions=versions,
     )
-
-
-
-
 
 
 def fetch_and_ingest_album(spotify_id: str, db: Session, token: str):

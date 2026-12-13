@@ -134,11 +134,14 @@ def get_track_details(spotify_id: str, db: Session = Depends(get_db)):
         pass
 
     def latest_album(track: Track):
-        return max(
+        album = max(
             track.albums,
             key=lambda a: (a.release_date is not None, a.release_date or date.min),
             default=None,
         )
+        if album and album.group and album.group.primary_album:
+            return album.group.primary_album
+        return album
 
     db_album = latest_album(primary)
     final_album = SimpleAlbum(
@@ -146,9 +149,10 @@ def get_track_details(spotify_id: str, db: Session = Depends(get_db)):
         name=db_album.name if db_album else "",
         cover_url=(db_album.image_url_small or "") if db_album else "",
         listen_count=(
-            db.query(func.count(Listen.listen_id))
+            db.query(func.count(func.distinct(Listen.listen_id)))
             .join(track_album, track_album.c.track_id == Listen.track_id)
-            .filter(track_album.c.album_id == db_album.album_id)
+            .join(Album, Album.album_id == track_album.c.album_id)
+            .filter(Album.group_id == db_album.group_id)
             .filter((Listen.skipped == False) | (Listen.skipped == None))
             .scalar()
             or 0
@@ -201,7 +205,6 @@ def fetch_and_ingest_track(spotify_id: str, db: Session, token: str):
         raise HTTPException(status_code=404, detail="Track not found on Spotify")
     
     data = response.json()
-    lock_tracks_shared(db)
     
     # Process track artists
     track_artist_ids = []

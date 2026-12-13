@@ -20,6 +20,7 @@ from app.database import SessionLocal
 from app.models import Artist, Album, Setting, Track, Listen, ImportJob
 from app.utils.spotify import get_valid_spotify_token
 from app.songs import lock_tracks_shared, new_song, normalize_isrc
+from app.album_groups import new_album_group
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -162,6 +163,7 @@ def create_or_get_album(
     Create or retrieve an album by Spotify ID and link artists.
     Returns (album, created) tuple.
     """
+    lock_tracks_shared(db)
     album = db.query(Album).filter_by(spotify_id=spotify_id).first()
 
     if album:
@@ -169,8 +171,10 @@ def create_or_get_album(
         if release_date and not album.release_date:
             album.release_date = release_date # type: ignore
             album.release_date_precision = release_date_precision
+            album.grouped = False
         if total_tracks and not album.total_tracks:
             album.total_tracks = total_tracks
+            album.grouped = False
         if image_url_small and not album.image_url_small:
             album.image_url_small = image_url_small
         if image_url_medium and not album.image_url_medium:
@@ -183,6 +187,7 @@ def create_or_get_album(
             artist = db.query(Artist).filter_by(spotify_id=artist_spotify_id).first()
             if artist and artist not in album.artists:
                 album.artists.append(artist)
+                album.grouped = False
         return album, False
 
     try:
@@ -196,9 +201,11 @@ def create_or_get_album(
             image_url_small=image_url_small,
             image_url_medium=image_url_medium,
             image_url_large=image_url_large,
+            group_id=new_album_group(db).group_id,
         )
         db.add(album)
         db.flush()
+        album.group.primary_album_id = album.album_id
 
         # Link artists
         for artist_spotify_id in artist_ids:
@@ -209,6 +216,7 @@ def create_or_get_album(
         return album, True
     except exc.IntegrityError:
         db.rollback()
+        lock_tracks_shared(db)
         album = db.query(Album).filter_by(spotify_id=spotify_id).first()
         if not album:
             raise
@@ -217,6 +225,7 @@ def create_or_get_album(
             artist = db.query(Artist).filter_by(spotify_id=artist_spotify_id).first()
             if artist and artist not in album.artists:
                 album.artists.append(artist)
+                album.grouped = False
         return album, False
 
 
@@ -251,6 +260,7 @@ def create_or_get_track(
         # Update missing fields
         if duration and not track.duration:
             track.duration = duration
+            track.grouped = False
         if image_url_small and not track.image_url_small:
             track.image_url_small = image_url_small
         if image_url_medium and not track.image_url_medium:
@@ -303,6 +313,7 @@ def create_or_get_track(
         return track, True
     except exc.IntegrityError:
         db.rollback()
+        lock_tracks_shared(db)
         track = db.query(Track).filter_by(spotify_id=spotify_id).first()
         if not track:
             raise
@@ -311,10 +322,12 @@ def create_or_get_track(
             artist = db.query(Artist).filter_by(spotify_id=artist_spotify_id).first()
             if artist and artist not in track.artists:
                 track.artists.append(artist)
+                track.grouped = False
         for album_spotify_id in album_ids:
             album = db.query(Album).filter_by(spotify_id=album_spotify_id).first()
             if album and album not in track.albums:
                 track.albums.append(album)
+                track.grouped = False
         return track, False
 
 

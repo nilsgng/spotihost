@@ -29,6 +29,8 @@ const Album: React.FC = () => {
   if (error) return <div className="container text-danger">{error}</div>;
   if (!album) return <div className="container">Album not found</div>;
 
+  const versions = album.versions ?? [];
+
   return (
     <div className="container">
       {/* Breadcrumb */}
@@ -119,6 +121,36 @@ const Album: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {versions.length > 1 && (
+        <div className="mb-4">
+          <h2 className={detailStyles.detailSectionHeader}>Editions</h2>
+          <div className="d-flex flex-column gap-2">
+            {versions.map((version) => (
+              <ElementBlock
+                key={version.spotify_id}
+                image={version.cover_url}
+                title={version.name}
+                label={[
+                  {
+                    name: [
+                      version.album_type
+                        ? capitalizeFirstChar(version.album_type)
+                        : null,
+                      version.release_date?.slice(0, 4),
+                      `${version.total_tracks} Tracks`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                    url: "",
+                  },
+                ]}
+                stat={`${version.listen_count} Listens`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Tracks Section */}
       <div className="mb-4">

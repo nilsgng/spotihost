@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from collections import defaultdict
 from dataclasses import dataclass
@@ -43,15 +44,19 @@ def normalize_isrc(value: Optional[str]) -> Optional[str]:
     return cleaned or None
 
 
-def _normalize_name(name: str) -> str:
-    return " ".join(name.lower().split())
+_SPACE_CLASS = r"[\s\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+_SPACE_RE = re.compile(_SPACE_CLASS)
+
+
+def normalize_name(name: str) -> str:
+    return _SPACE_RE.sub(" ", name.lower()).strip()
 
 
 def _sql_normalized_name():
-    return func.regexp_replace(func.lower(func.btrim(Track.name)), r"\s+", " ", "g")
+    return func.btrim(func.regexp_replace(func.lower(Track.name), _SPACE_CLASS, " ", "g"))
 
 
-def _ids(values: Iterable[int]):
+def ids_any(values: Iterable[int]):
     return any_(literal(list(values), ARRAY(Integer)))
 
 
@@ -69,7 +74,7 @@ def lock_tracks_shared(db: Session) -> None:
     db.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": TRACKS_LOCK_KEY})
 
 
-def _lock_tracks_exclusive(db: Session) -> None:
+def lock_tracks_exclusive(db: Session) -> None:
     db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": TRACKS_LOCK_KEY})
 
 
@@ -94,8 +99,8 @@ def _load_infos(db: Session, track_ids: Optional[Iterable[int]] = None) -> list[
         ids = list(track_ids)
         if not ids:
             return []
-        query = query.where(Track.track_id == _ids(ids))
-        artist_query = artist_query.where(track_artists.c.track_id == _ids(ids))
+        query = query.where(Track.track_id == ids_any(ids))
+        artist_query = artist_query.where(track_artists.c.track_id == ids_any(ids))
 
     artists = defaultdict(set)
     for track_id, artist_id in db.execute(artist_query):
@@ -105,7 +110,7 @@ def _load_infos(db: Session, track_ids: Optional[Iterable[int]] = None) -> list[
         _TrackInfo(
             track_id=row.track_id,
             song_id=row.song_id,
-            name_key=(_normalize_name(row.name), tuple(sorted(artists[row.track_id]))),
+            name_key=(normalize_name(row.name), tuple(sorted(artists[row.track_id]))),
             duration=row.duration,
             isrc=row.isrc,
         )
@@ -174,7 +179,7 @@ def _manual_song_ids(db: Session, song_ids: set[int]) -> set[int]:
         return set()
     rows = db.execute(
         select(Track.song_id)
-        .where(Track.song_id == _ids(song_ids), Track.song_source != "auto")
+        .where(Track.song_id == ids_any(song_ids), Track.song_source != "auto")
         .distinct()
     )
     return {r[0] for r in rows}
@@ -226,7 +231,10 @@ def refresh_songs(db: Session, song_ids: Optional[set[int]] = None) -> None:
                 LEFT JOIN track_album ta ON ta.track_id = t.track_id
                 LEFT JOIN albums a ON a.album_id = ta.album_id
                 {where}
-                ORDER BY t.song_id, a.release_date DESC NULLS LAST, t.track_id DESC
+                ORDER BY t.song_id,
+                    CASE WHEN a.album_type = 'compilation' THEN 1 ELSE 0 END,
+                    a.release_date DESC NULLS LAST,
+                    t.track_id DESC
             ) sub
             WHERE s.song_id = sub.song_id
               AND s.primary_track_id IS DISTINCT FROM sub.track_id
@@ -246,9 +254,9 @@ def refresh_songs(db: Session, song_ids: Optional[set[int]] = None) -> None:
 
 
 def _block_for(db: Session, track_ids: list[int]) -> set[int]:
-    seeds = db.query(Track.name, Track.isrc).filter(Track.track_id == _ids(track_ids)).all()
+    seeds = db.query(Track.name, Track.isrc).filter(Track.track_id == ids_any(track_ids)).all()
 
-    names = {_normalize_name(s.name) for s in seeds}
+    names = {normalize_name(s.name) for s in seeds}
     isrcs = {s.isrc for s in seeds if s.isrc}
 
     conditions = [_sql_normalized_name() == _strings(names)]
@@ -258,19 +266,19 @@ def _block_for(db: Session, track_ids: list[int]) -> set[int]:
     block = {
         row.track_id
         for row in db.query(Track.track_id, Track.name, Track.isrc).filter(or_(*conditions))
-        if _normalize_name(row.name) in names or row.isrc in isrcs
+        if normalize_name(row.name) in names or row.isrc in isrcs
     }
     block.update(track_ids)
 
     song_ids = {
-        r[0] for r in db.query(Track.song_id).filter(Track.track_id == _ids(block)).distinct()
+        r[0] for r in db.query(Track.song_id).filter(Track.track_id == ids_any(block)).distinct()
     }
-    block.update(r[0] for r in db.query(Track.track_id).filter(Track.song_id == _ids(song_ids)))
+    block.update(r[0] for r in db.query(Track.track_id).filter(Track.song_id == ids_any(song_ids)))
     return block
 
 
 def regroup_all(db: Session) -> None:
-    _lock_tracks_exclusive(db)
+    lock_tracks_exclusive(db)
     clusters = _cluster(_load_infos(db))
     _apply_clusters(db, clusters)
     db.query(Track).filter(Track.song_source == "auto", Track.grouped == False).update(
@@ -283,11 +291,11 @@ def regroup_all(db: Session) -> None:
 def regroup_tracks(db: Session, track_ids: list[int]) -> None:
     if not track_ids:
         return
-    _lock_tracks_exclusive(db)
+    lock_tracks_exclusive(db)
     block = _block_for(db, track_ids)
     clusters = _cluster(_load_infos(db, block))
     touched = _apply_clusters(db, clusters)
-    db.query(Track).filter(Track.track_id == _ids(block), Track.grouped == False).update(
+    db.query(Track).filter(Track.track_id == ids_any(block), Track.grouped == False).update(
         {Track.grouped: True}, synchronize_session=False
     )
     db.flush()
@@ -339,9 +347,9 @@ def backfill_isrc(db: Session) -> int:
             if t and t.get("id")
         }
 
-        _lock_tracks_exclusive(db)
+        lock_tracks_exclusive(db)
         for track in db.query(Track).filter(
-            Track.track_id == _ids(t.track_id for t in batch), Track.isrc_checked == False
+            Track.track_id == ids_any(t.track_id for t in batch), Track.isrc_checked == False
         ):
             isrc = found.get(track.spotify_id)
             if isrc and track.isrc != isrc:
@@ -356,8 +364,30 @@ def backfill_isrc(db: Session) -> int:
     return checked
 
 
-def run_song_maintenance() -> None:
+def _regroup_pending_tracks(db: Session) -> int:
     global _last_full_regroup
+
+    pending = [
+        r[0]
+        for r in db.query(Track.track_id)
+        .filter(Track.grouped == False, Track.song_source == "auto")
+        .all()
+    ]
+    if not pending:
+        return 0
+
+    if len(pending) > FULL_REGROUP_THRESHOLD:
+        if _last_full_regroup and time.monotonic() - _last_full_regroup < FULL_REGROUP_INTERVAL_S:
+            return 0
+        regroup_all(db)
+        _last_full_regroup = time.monotonic()
+    else:
+        regroup_tracks(db, pending)
+    return len(pending)
+
+
+def run_song_maintenance() -> None:
+    from app.album_groups import albums_pending, regroup_albums
 
     if not _maintenance_lock.acquire(blocking=False):
         return
@@ -368,24 +398,15 @@ def run_song_maintenance() -> None:
         if checked:
             logger.info(f"Checked ISRC for {checked} tracks")
 
-        pending = [
-            r[0]
-            for r in db.query(Track.track_id)
-            .filter(Track.grouped == False, Track.song_source == "auto")
-            .all()
-        ]
-        if not pending:
-            return
+        grouped = _regroup_pending_tracks(db)
+        if grouped:
+            db.commit()
+            logger.info(f"Grouped {grouped} tracks into songs")
 
-        if len(pending) > FULL_REGROUP_THRESHOLD:
-            if time.monotonic() - _last_full_regroup < FULL_REGROUP_INTERVAL_S and _last_full_regroup:
-                return
-            regroup_all(db)
-            _last_full_regroup = time.monotonic()
-        else:
-            regroup_tracks(db, pending)
-        db.commit()
-        logger.info(f"Grouped {len(pending)} tracks into songs")
+        if grouped or albums_pending(db):
+            regroup_albums(db)
+            db.commit()
+            logger.info("Grouped album editions")
     except Exception as e:
         db.rollback()
         logger.error(f"Song maintenance failed: {e}")

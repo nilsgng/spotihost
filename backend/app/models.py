@@ -51,6 +51,26 @@ class Artist(Base):
         back_populates="artists",
     )
 
+class AlbumGroup(Base):
+    __tablename__ = "album_groups"
+
+    group_id: Mapped[int] = mapped_column(primary_key=True)
+    primary_album_id: Mapped[int | None] = mapped_column(
+        ForeignKey("albums.album_id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+        index=True,
+    )
+
+    albums: Mapped[list["Album"]] = relationship(
+        back_populates="group",
+        foreign_keys="Album.group_id",
+    )
+    primary_album: Mapped["Album | None"] = relationship(
+        foreign_keys=[primary_album_id],
+        post_update=True,
+    )
+
+
 class Album(Base):
     __tablename__ = "albums"
 
@@ -67,6 +87,14 @@ class Album(Base):
 
     album_type: Mapped[str | None] = mapped_column(String, nullable=True)
     total_tracks: Mapped[int] = mapped_column(Integer, default=0)
+
+    group_id: Mapped[int] = mapped_column(
+        ForeignKey("album_groups.group_id"), nullable=False, index=True
+    )
+    group_source: Mapped[str] = mapped_column(String, nullable=False, default="auto", server_default="auto")
+    grouped: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
+    group: Mapped["AlbumGroup"] = relationship(back_populates="albums", foreign_keys=[group_id])
 
     image_url_small: Mapped[str | None] = mapped_column(String, nullable=True)
     image_url_medium: Mapped[str | None] = mapped_column(String, nullable=True)
