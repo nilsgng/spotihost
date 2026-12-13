@@ -82,6 +82,25 @@ class Album(Base):
         back_populates="albums",
     )
 
+class Song(Base):
+    __tablename__ = "songs"
+
+    song_id: Mapped[int] = mapped_column(primary_key=True)
+    primary_track_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tracks.track_id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+
+    tracks: Mapped[list["Track"]] = relationship(
+        back_populates="song",
+        foreign_keys="Track.song_id",
+    )
+    primary_track: Mapped["Track | None"] = relationship(
+        foreign_keys=[primary_track_id],
+        post_update=True,
+    )
+
+
 class Track(Base):
     __tablename__ = "tracks"
 
@@ -97,6 +116,16 @@ class Track(Base):
     image_url_small: Mapped[str | None] = mapped_column(String, nullable=True)
     image_url_medium: Mapped[str | None] = mapped_column(String, nullable=True)
     image_url_large: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    song_id: Mapped[int] = mapped_column(
+        ForeignKey("songs.song_id"), nullable=False, index=True
+    )
+    isrc: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    isrc_checked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    song_source: Mapped[str] = mapped_column(String, nullable=False, default="auto", server_default="auto")
+    grouped: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
+    song: Mapped["Song"] = relationship(back_populates="tracks", foreign_keys=[song_id])
 
     artists: Mapped[list["Artist"]] = relationship(
         secondary=track_artists,

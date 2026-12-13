@@ -71,15 +71,18 @@ def get_album_details(spotify_id: str, db: Session = Depends(get_db)):
     # track listens
     db_tracks_map = {t.spotify_id: t for t in album.tracks}
     
-    db_track_ids = [t.track_id for t in album.tracks]
-    track_listen_counts = (
-        db.query(Listen.track_id, func.count(Listen.listen_id))
-        .filter(Listen.track_id.in_(db_track_ids))
+    song_listen_counts = (
+        db.query(Track.song_id, func.count(Listen.listen_id))
+        .join(Listen, Listen.track_id == Track.track_id)
+        .filter(Track.song_id.in_({t.song_id for t in album.tracks}))
         .filter((Listen.skipped == False) | (Listen.skipped == None))
-        .group_by(Listen.track_id)
+        .group_by(Track.song_id)
         .all()
     )
-    listen_count_map = {tid: count for tid, count in track_listen_counts}
+    song_count_map = dict(song_listen_counts)
+    listen_count_map = {
+        t.track_id: song_count_map.get(t.song_id, 0) for t in album.tracks
+    }
 
     # artists listens
     artist_ids = [a.artist_id for a in album.artists]

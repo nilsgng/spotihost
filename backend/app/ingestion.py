@@ -19,6 +19,7 @@ from sqlalchemy import exc
 from app.database import SessionLocal
 from app.models import Artist, Album, Setting, Track, Listen, ImportJob
 from app.utils.spotify import get_valid_spotify_token
+from app.songs import new_song, normalize_isrc
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -229,14 +230,23 @@ def create_or_get_track(
     image_url_small: Optional[str] = None,
     image_url_medium: Optional[str] = None,
     image_url_large: Optional[str] = None,
+    isrc: Optional[str] = None,
+    isrc_known: bool = False,
 ) -> Tuple[Track, bool]:
     """
     Create or retrieve a track by Spotify ID and link artists and albums.
     Returns (track, created) tuple.
     """
+    isrc = normalize_isrc(isrc)
     track = db.query(Track).filter_by(spotify_id=spotify_id).first()
 
     if track:
+        if isrc_known and not track.isrc_checked:
+            if isrc and track.isrc != isrc:
+                track.isrc = isrc
+                track.grouped = False
+            track.isrc_checked = True
+
         # Update missing fields
         if duration and not track.duration:
             track.duration = duration
@@ -268,9 +278,13 @@ def create_or_get_track(
             image_url_small=image_url_small,
             image_url_medium=image_url_medium,
             image_url_large=image_url_large,
+            isrc=isrc,
+            isrc_checked=isrc_known,
+            song_id=new_song(db).song_id,
         )
         db.add(track)
         db.flush()
+        track.song.primary_track_id = track.track_id
 
         # Link artists and albums
         for artist_spotify_id in artist_ids:
@@ -506,6 +520,8 @@ def process_item(db: Session, item: Dict[str, Any]):
             image_url_small=t_sma,
             image_url_medium=t_med,
             image_url_large=t_lrg,
+            isrc=(raw_track.get("external_ids") or {}).get("isrc"),
+            isrc_known="external_ids" in raw_track,
         )
 
         # Check for existing listen (with merge window)
@@ -1023,6 +1039,8 @@ def _create_or_get_track_from_api_data(track_data: Dict, db: Session) -> Optiona
             image_url_small=t_sma,
             image_url_medium=t_med,
             image_url_large=t_lrg,
+            isrc=(track_data.get("external_ids") or {}).get("isrc"),
+            isrc_known="external_ids" in track_data,
         )
 
         return track.track_id

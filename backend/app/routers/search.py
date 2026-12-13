@@ -31,7 +31,8 @@ MERGED_SQL = """
             COALESCE(sa.secondary_info, ''), 'track' AS type,
             similarity(t.name, :query) AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM tracks t
+        FROM songs s
+        JOIN tracks t ON t.track_id = s.primary_track_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
             FROM track_artists ta JOIN artists ar ON ta.artist_id = ar.artist_id
@@ -40,7 +41,8 @@ MERGED_SQL = """
         LEFT JOIN LATERAL (
             SELECT COUNT(l.listen_id) AS listen_count
             FROM listens l
-            WHERE l.track_id = t.track_id
+            JOIN tracks st ON st.track_id = l.track_id
+            WHERE st.song_id = s.song_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
         WHERE t.name ILIKE :prefix OR t.name % :query
@@ -95,7 +97,8 @@ MERGED_ILIKE_SQL = """
             COALESCE(sa.secondary_info, ''), 'track' AS type,
             0 AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM tracks t
+        FROM songs s
+        JOIN tracks t ON t.track_id = s.primary_track_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
             FROM track_artists ta JOIN artists ar ON ta.artist_id = ar.artist_id
@@ -104,7 +107,8 @@ MERGED_ILIKE_SQL = """
         LEFT JOIN LATERAL (
             SELECT COUNT(l.listen_id) AS listen_count
             FROM listens l
-            WHERE l.track_id = t.track_id
+            JOIN tracks st ON st.track_id = l.track_id
+            WHERE st.song_id = s.song_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
         WHERE t.name ILIKE :like

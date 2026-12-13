@@ -9,6 +9,7 @@ from app.models import (
     Listen, 
     Artist, 
     Track, 
+    Song, 
     track_artists, 
     track_album, 
 )
@@ -79,18 +80,27 @@ def get_top_tracks(
         start_datetime = datetime.fromisoformat(start)
         end_datetime = datetime.fromisoformat(end)
 
-        top_tracks_data = (
-            db.query(Track, func.count(distinct(Listen.listen_id)).label("listen_count"))
-            .options(joinedload(Track.artists))
-            .join(track_artists, Track.track_id == track_artists.c.track_id)
+        top_songs = (
+            db.query(Track.song_id, func.count(Listen.listen_id).label("listen_count"))
             .join(Listen, Listen.track_id == Track.track_id)
             .filter(Listen.played_at.between(start_datetime, end_datetime))
             .filter((Listen.skipped == False) | (Listen.skipped == None))
-            .group_by(Track.track_id)
-            .order_by(func.count(distinct(Listen.listen_id)).desc())
+            .group_by(Track.song_id)
+            .order_by(func.count(Listen.listen_id).desc(), Track.song_id)
             .limit(limit)
             .all()
         )
+        primaries = {
+            song.song_id: song.primary_track
+            for song in db.query(Song)
+            .options(joinedload(Song.primary_track).joinedload(Track.artists))
+            .filter(Song.song_id.in_([s for s, _ in top_songs]))
+        }
+        top_tracks_data = [
+            (primaries[song_id], count)
+            for song_id, count in top_songs
+            if primaries.get(song_id)
+        ]
 
         result = []
         for track, listen_count in top_tracks_data:

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import SessionLocal
-from app.scheduler import start_scheduler, stop_scheduler, schedule_ingestion
+from app.scheduler import start_scheduler, stop_scheduler, schedule_ingestion, schedule_song_maintenance
 from app.ingestion import get_ingest_interval_minutes
 from app.routers import (
     listens, database_stats, top, playing, auth, track,
@@ -26,6 +26,7 @@ async def lifespan(app: FastAPI):
         db.close()
 
     schedule_ingestion(ingest_interval)
+    schedule_song_maintenance()
     start_scheduler()
     yield
     stop_scheduler()

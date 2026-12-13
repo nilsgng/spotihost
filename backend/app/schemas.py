@@ -139,6 +139,16 @@ class SimpleListenResponse(BaseModel):
 
 
 
+class TrackVersion(BaseModel):
+    spotify_id: str
+    name: str
+    album_spotify_id: Optional[str] = None
+    album_name: Optional[str] = None
+    album_type: Optional[str] = None
+    release_date: Optional[str] = None
+    cover_url: str
+    listen_count: int
+
 class AdvancedTrack(BaseModel):
     name: str
     artists: List[SimpleArtist]
@@ -148,6 +158,7 @@ class AdvancedTrack(BaseModel):
     popularity: int
     listen_count: int
     explicit: bool
+    versions: List[TrackVersion] = []
 
 class AdvancedAlbum(BaseModel):
     name: str

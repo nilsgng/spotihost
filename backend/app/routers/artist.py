@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 import requests
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
-from app.models import Album, Artist, Listen, Track, track_artists, track_album, album_artists
+from app.models import Album, Artist, Listen, Song, Track, track_artists, track_album, album_artists
 from app.schemas import AdvancedArtist, ArtistCreate, ArtistLink, ArtistOut, SimpleAlbum, SimpleTrack
 from app.database import get_db
 from app.utils.spotify import enrich_artist_images, get_valid_spotify_token
@@ -89,16 +89,25 @@ def get_artist_details(spotify_id: str, db: Session = Depends(get_db)):
         or 0
     )
 
-    track_stats = (
-        db.query(Track.spotify_id, func.count(Listen.listen_id))
+    song_ids = {t.song_id for t in artist.tracks}
+    song_stats = (
+        db.query(Track.song_id, func.count(Listen.listen_id))
         .join(Listen, Track.track_id == Listen.track_id)
-        .join(track_artists, track_artists.c.track_id == Track.track_id)
-        .filter(track_artists.c.artist_id == artist.artist_id)
+        .filter(Track.song_id.in_(song_ids))
         .filter((Listen.skipped == False) | (Listen.skipped == None))
-        .group_by(Track.spotify_id)
+        .group_by(Track.song_id)
         .all()
     )
-    track_listen_map = {sp_id: count for sp_id, count in track_stats}
+    song_listen_map = {song_id: count for song_id, count in song_stats}
+    song_primaries = {
+        song.song_id: song.primary_track
+        for song in db.query(Song)
+        .options(
+            joinedload(Song.primary_track).joinedload(Track.artists),
+            joinedload(Song.primary_track).joinedload(Track.albums),
+        )
+        .filter(Song.song_id.in_(song_ids))
+    }
 
     album_stats = (
         db.query(Album.spotify_id, func.count(Listen.listen_id))
@@ -152,8 +161,10 @@ def get_artist_details(spotify_id: str, db: Session = Depends(get_db)):
 
     # Build Tracks List
     final_tracks: list[SimpleTrack] = []
-    for track in artist.tracks:
-        count = track_listen_map.get(track.spotify_id, 0)
+    for song_id, track in song_primaries.items():
+        if track is None:
+            continue
+        count = song_listen_map.get(song_id, 0)
         
         cover = track.image_url_small
         if not cover and track.albums:
