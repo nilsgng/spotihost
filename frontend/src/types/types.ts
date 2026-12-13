@@ -1,7 +1,4 @@
-
 export type RankingType = "artists" | "tracks" | "albums";
-
-
 
 export interface ArtistLink {
   name: string;
@@ -44,6 +41,17 @@ export interface Listen {
   artists: ArtistLink[];
 }
 
+export interface TrackVersion {
+  spotify_id: string;
+  name: string;
+  album_spotify_id: string | null;
+  album_name: string | null;
+  album_type: string | null;
+  release_date: string | null;
+  cover_url: string;
+  listen_count: number;
+}
+
 export interface AdvancedTrack {
   name: string;
   artists: SimpleArtist[];
@@ -53,6 +61,7 @@ export interface AdvancedTrack {
   popularity: number;
   listen_count: number;
   explicit: boolean;
+  versions?: TrackVersion[];
 }
 
 export interface AdvancedAlbum {
@@ -78,7 +87,6 @@ export interface AdvancedArtist {
   albums: SimpleAlbum[];
   tracks: SimpleTrack[];
 }
-
 
 export interface HealthCheck {
   status: "healthy" | "unhealthy";

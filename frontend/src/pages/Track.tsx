@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import detailStyles from "../styles/detail.module.scss";
 import pageStyles from "../styles/page.module.scss";
@@ -6,7 +7,7 @@ import ElementBlock from "../components/ui/ElementBlock";
 import Separator from "../components/ui/Separator";
 import { SpotifyButton } from "../components/ui/SpotifyButton";
 import { TrackBreadcrumb } from "../components/ui/Breadcrumbs";
-import { formatDuration } from "../utils/utils";
+import { capitalizeFirstChar, formatDuration } from "../utils/utils";
 import DateRangePicker from "../components/blocks/DateRangePicker";
 import {
   SkipRatePieDiagram,
@@ -19,10 +20,41 @@ import {
 } from "../components/charts/PlaysBarDiagrams";
 import { TrackPlaysLineDiagram } from "../components/charts/PlaysLineDiagrams";
 import ContentBlock from "../components/ui/ContentBlock";
+import type { TrackVersion } from "../types/types";
+
+const VERSIONS_PREVIEW_COUNT = 4;
+
+const getVersionLabel = (version: TrackVersion) => {
+  const parts = [
+    version.album_type ? capitalizeFirstChar(version.album_type) : null,
+    version.release_date ? version.release_date.slice(0, 4) : null,
+  ].filter((part): part is string => !!part);
+
+  return parts.length > 0 ? [{ name: parts.join(" · "), url: "" }] : undefined;
+};
+
+const groupVersionsByAlbum = (versions: TrackVersion[]): TrackVersion[] => {
+  const byAlbum = new Map<string, TrackVersion>();
+  for (const version of versions) {
+    const key = version.album_spotify_id ?? version.spotify_id;
+    const existing = byAlbum.get(key);
+    byAlbum.set(
+      key,
+      existing
+        ? {
+            ...existing,
+            listen_count: existing.listen_count + version.listen_count,
+          }
+        : version,
+    );
+  }
+  return [...byAlbum.values()];
+};
 
 const Track = () => {
   const { spotify_id } = useParams<{ spotify_id: string }>();
   const { track, loading, error } = useTrackDetails(spotify_id);
+  const [showAllVersions, setShowAllVersions] = useState(false);
 
   if (loading) return <div className="container">Loading...</div>;
   if (error) return <div className="container text-danger">{error}</div>;
@@ -32,6 +64,12 @@ const Track = () => {
   const artistOuterColClass = isSingleArtist ? "col-lg-6" : "col-lg-7";
   const albumOuterColClass = isSingleArtist ? "col-lg-6" : "col-lg-5";
   const artistItemColClass = isSingleArtist ? "col-12" : "col-6";
+
+  const versions = groupVersionsByAlbum(track.versions ?? []);
+  const hasMultipleVersions = versions.length > 1;
+  const visibleVersions = showAllVersions
+    ? versions
+    : versions.slice(0, VERSIONS_PREVIEW_COUNT);
 
   return (
     <div className="container">
@@ -83,7 +121,8 @@ const Track = () => {
                   {formatDuration(track.duration_s)}
                 </div>
                 <div>
-                  <span className="fw-bold">Popularity</span>: {track.popularity}
+                  <span className="fw-bold">Popularity</span>:{" "}
+                  {track.popularity}
                   /100
                 </div>
                 <div>
@@ -118,15 +157,43 @@ const Track = () => {
         <div className={`col-12 ${albumOuterColClass}`}>
           <h2 className={detailStyles.detailSectionHeader}>Appears on</h2>
           <div className="d-flex flex-column gap-2">
-            <ElementBlock
-              key={track.album.spotify_id}
-              image={track.album.cover_url}
-              title={track.album.name}
-              title_url={`/album/${track.album.spotify_id}`}
-              label={track.album.artists}
-              stat={`${track.album.listen_count} Listens`}
-            />
+            {hasMultipleVersions ? (
+              visibleVersions.map((version) => (
+                <ElementBlock
+                  key={version.spotify_id}
+                  image={version.cover_url}
+                  title={version.album_name ?? version.name}
+                  title_url={
+                    version.album_spotify_id
+                      ? `/album/${version.album_spotify_id}`
+                      : undefined
+                  }
+                  label={getVersionLabel(version)}
+                  stat={`${version.listen_count} Listens`}
+                />
+              ))
+            ) : (
+              <ElementBlock
+                key={track.album.spotify_id}
+                image={track.album.cover_url}
+                title={track.album.name}
+                title_url={`/album/${track.album.spotify_id}`}
+                label={track.album.artists}
+                stat={`${track.album.listen_count} Listens`}
+              />
+            )}
           </div>
+          {hasMultipleVersions && versions.length > VERSIONS_PREVIEW_COUNT && (
+            <div className="d-flex justify-content-end mt-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-custom"
+                onClick={() => setShowAllVersions((prev) => !prev)}
+              >
+                {showAllVersions ? "Show less" : `Show all ${versions.length}`}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

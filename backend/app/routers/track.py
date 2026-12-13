@@ -7,7 +7,7 @@ from app.models import Album, Listen, Track, track_album, track_artists
 from app.schemas import AdvancedTrack, ArtistLink, SimpleAlbum, SimpleArtist, TrackCreate, TrackOut, TrackVersion
 from app.database import get_db
 from app.utils.spotify import enrich_artist_images, get_valid_spotify_token
-from app.songs import new_song
+from app.songs import lock_tracks_shared, new_song
 from app.ingestion import create_or_get_artist, create_or_get_album, create_or_get_track, parse_date, get_image_qualities
 
 router = APIRouter(prefix="/track", tags=["track"])
@@ -16,8 +16,11 @@ router = APIRouter(prefix="/track", tags=["track"])
 def create_track(track: TrackCreate, db: Session = Depends(get_db)):
     """Create a new track."""
     try:
+        lock_tracks_shared(db)
         db_track = Track(spotify_id=track.spotify_id, name=track.name, song_id=new_song(db).song_id)
         db.add(db_track)
+        db.flush()
+        db_track.song.primary_track_id = db_track.track_id
         db.commit()
         db.refresh(db_track)
         return {"track_id": db_track.track_id, "message": "Track created successfully"}
@@ -198,6 +201,7 @@ def fetch_and_ingest_track(spotify_id: str, db: Session, token: str):
         raise HTTPException(status_code=404, detail="Track not found on Spotify")
     
     data = response.json()
+    lock_tracks_shared(db)
     
     # Process track artists
     track_artist_ids = []

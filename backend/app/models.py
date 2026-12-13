@@ -89,6 +89,7 @@ class Song(Base):
     primary_track_id: Mapped[int | None] = mapped_column(
         ForeignKey("tracks.track_id", ondelete="SET NULL", use_alter=True),
         nullable=True,
+        index=True,
     )
 
     tracks: Mapped[list["Track"]] = relationship(

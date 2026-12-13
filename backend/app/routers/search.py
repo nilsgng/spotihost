@@ -29,9 +29,15 @@ MERGED_SQL = """
         SELECT
             t.spotify_id, t.name, t.image_url_small,
             COALESCE(sa.secondary_info, ''), 'track' AS type,
-            similarity(t.name, :query) AS sim,
+            nm.sim AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM songs s
+        FROM (
+            SELECT m.song_id, MAX(similarity(m.name, :query)) AS sim
+            FROM tracks m
+            WHERE m.name ILIKE :prefix OR m.name % :query
+            GROUP BY m.song_id
+        ) nm
+        JOIN songs s ON s.song_id = nm.song_id
         JOIN tracks t ON t.track_id = s.primary_track_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
@@ -45,7 +51,6 @@ MERGED_SQL = """
             WHERE st.song_id = s.song_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
-        WHERE t.name ILIKE :prefix OR t.name % :query
 
         UNION ALL
 
@@ -97,7 +102,13 @@ MERGED_ILIKE_SQL = """
             COALESCE(sa.secondary_info, ''), 'track' AS type,
             0 AS sim,
             COALESCE(lc.listen_count, 0) AS listen_count
-        FROM songs s
+        FROM (
+            SELECT m.song_id, 0 AS sim
+            FROM tracks m
+            WHERE m.name ILIKE :like
+            GROUP BY m.song_id
+        ) nm
+        JOIN songs s ON s.song_id = nm.song_id
         JOIN tracks t ON t.track_id = s.primary_track_id
         LEFT JOIN LATERAL (
             SELECT string_agg(ar.name, ', ') AS secondary_info
@@ -111,7 +122,6 @@ MERGED_ILIKE_SQL = """
             WHERE st.song_id = s.song_id
               AND (l.skipped = false OR l.skipped IS NULL)
         ) lc ON true
-        WHERE t.name ILIKE :like
 
         UNION ALL
 

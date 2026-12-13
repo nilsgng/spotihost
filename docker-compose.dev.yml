@@ -21,8 +21,8 @@ services:
     environment:
       - DB_HOST=db
       - DB_PORT=5432
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://127.0.0.1:3000,http://127.0.0.1:5173}
-      - SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/callback
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://127.0.0.1:3001,http://127.0.0.1:5173}
+      - SPOTIFY_REDIRECT_URI=${SPOTIFY_REDIRECT_URI_DEV:-http://127.0.0.1:3001/callback}
     ports:
       - "8000:8000"
     networks:

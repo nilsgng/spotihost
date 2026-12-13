@@ -46,9 +46,11 @@ def upgrade() -> None:
     )
     op.create_index('ix_tracks_song_id', 'tracks', ['song_id'])
     op.create_index('ix_tracks_isrc', 'tracks', ['isrc'])
+    op.create_index('ix_songs_primary_track_id', 'songs', ['primary_track_id'])
 
 
 def downgrade() -> None:
+    op.drop_index('ix_songs_primary_track_id', table_name='songs')
     op.drop_index('ix_tracks_isrc', table_name='tracks')
     op.drop_index('ix_tracks_song_id', table_name='tracks')
     op.drop_constraint('fk_songs_primary_track_id_tracks', 'songs', type_='foreignkey')

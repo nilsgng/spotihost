@@ -6,7 +6,8 @@ from threading import Lock
 from typing import Iterable, Optional
 
 import requests
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import Integer, String, any_, func, literal, or_, select, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -18,9 +19,12 @@ logger = logging.getLogger(__name__)
 DURATION_TOLERANCE_S = 2
 ISRC_BATCH_SIZE = 50
 ISRC_BATCHES_PER_RUN = 20
-FULL_REGROUP_THRESHOLD = 500
+FULL_REGROUP_THRESHOLD = 5000
+FULL_REGROUP_INTERVAL_S = 30 * 60
+TRACKS_LOCK_KEY = 7310482215
 
 _maintenance_lock = Lock()
+_last_full_regroup = 0.0
 
 
 @dataclass
@@ -40,13 +44,33 @@ def normalize_isrc(value: Optional[str]) -> Optional[str]:
 
 
 def _normalize_name(name: str) -> str:
-    return " ".join(name.casefold().split())
+    return " ".join(name.lower().split())
+
+
+def _sql_normalized_name():
+    return func.regexp_replace(func.lower(func.btrim(Track.name)), r"\s+", " ", "g")
+
+
+def _ids(values: Iterable[int]):
+    return any_(literal(list(values), ARRAY(Integer)))
+
+
+def _strings(values: Iterable[str]):
+    return any_(literal(list(values), ARRAY(String)))
 
 
 def _durations_match(a: Optional[int], b: Optional[int]) -> bool:
     if a is None or b is None:
-        return True
+        return False
     return abs(a - b) <= DURATION_TOLERANCE_S
+
+
+def lock_tracks_shared(db: Session) -> None:
+    db.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": TRACKS_LOCK_KEY})
+
+
+def _lock_tracks_exclusive(db: Session) -> None:
+    db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": TRACKS_LOCK_KEY})
 
 
 def song_id_subquery(spotify_id: str):
@@ -70,8 +94,8 @@ def _load_infos(db: Session, track_ids: Optional[Iterable[int]] = None) -> list[
         ids = list(track_ids)
         if not ids:
             return []
-        query = query.where(Track.track_id.in_(ids))
-        artist_query = artist_query.where(track_artists.c.track_id.in_(ids))
+        query = query.where(Track.track_id == _ids(ids))
+        artist_query = artist_query.where(track_artists.c.track_id == _ids(ids))
 
     artists = defaultdict(set)
     for track_id, artist_id in db.execute(artist_query):
@@ -89,6 +113,10 @@ def _load_infos(db: Session, track_ids: Optional[Iterable[int]] = None) -> list[
     ]
 
 
+def _name_matchable(info: _TrackInfo) -> bool:
+    return bool(info.name_key[0]) and bool(info.name_key[1]) and info.duration is not None
+
+
 def _cluster(infos: list[_TrackInfo]) -> list[list[_TrackInfo]]:
     by_isrc: dict[str, list[_TrackInfo]] = defaultdict(list)
     without_isrc: list[_TrackInfo] = []
@@ -101,48 +129,44 @@ def _cluster(infos: list[_TrackInfo]) -> list[list[_TrackInfo]]:
     isrc_members_by_name: dict[tuple, list[tuple[_TrackInfo, str]]] = defaultdict(list)
     for isrc, members in by_isrc.items():
         for member in members:
-            isrc_members_by_name[member.name_key].append((member, isrc))
+            if _name_matchable(member):
+                isrc_members_by_name[member.name_key].append((member, isrc))
 
-    clusters: dict[str, list[_TrackInfo]] = {isrc: list(m) for isrc, m in by_isrc.items()}
+    clusters: list[list[_TrackInfo]] = [list(m) for m in by_isrc.values()]
+    cluster_by_isrc = {isrc: clusters[i] for i, isrc in enumerate(by_isrc)}
     loose: list[_TrackInfo] = []
 
     for info in without_isrc:
+        if not _name_matchable(info):
+            clusters.append([info])
+            continue
         matches = {
             isrc
             for member, isrc in isrc_members_by_name.get(info.name_key, [])
             if _durations_match(info.duration, member.duration)
         }
         if len(matches) == 1:
-            clusters[matches.pop()].append(info)
+            cluster_by_isrc[matches.pop()].append(info)
         else:
             loose.append(info)
-
-    parent = {info.track_id: info.track_id for info in loose}
-
-    def find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
 
     loose_by_name: dict[tuple, list[_TrackInfo]] = defaultdict(list)
     for info in loose:
         loose_by_name[info.name_key].append(info)
 
     for group in loose_by_name.values():
-        group.sort(key=lambda i: (i.duration is None, i.duration or 0))
-        for i, a in enumerate(group):
-            for b in group[i + 1:]:
-                if _durations_match(a.duration, b.duration):
-                    parent[find(b.track_id)] = find(a.track_id)
+        group.sort(key=lambda i: (i.duration, i.track_id))
+        current: list[_TrackInfo] = []
+        for info in group:
+            if current and info.duration - current[0].duration > DURATION_TOLERANCE_S:
+                clusters.append(current)
+                current = []
+            current.append(info)
+        if current:
+            clusters.append(current)
 
-    loose_clusters: dict[int, list[_TrackInfo]] = defaultdict(list)
-    for info in loose:
-        loose_clusters[find(info.track_id)].append(info)
-
-    result = list(clusters.values()) + list(loose_clusters.values())
-    result.sort(key=lambda c: min(i.track_id for i in c))
-    return result
+    clusters.sort(key=lambda c: min(i.track_id for i in c))
+    return clusters
 
 
 def _manual_song_ids(db: Session, song_ids: set[int]) -> set[int]:
@@ -150,7 +174,7 @@ def _manual_song_ids(db: Session, song_ids: set[int]) -> set[int]:
         return set()
     rows = db.execute(
         select(Track.song_id)
-        .where(Track.song_id.in_(song_ids), Track.song_source != "auto")
+        .where(Track.song_id == _ids(song_ids), Track.song_source != "auto")
         .distinct()
     )
     return {r[0] for r in rows}
@@ -161,23 +185,29 @@ def _apply_clusters(db: Session, clusters: list[list[_TrackInfo]]) -> set[int]:
     blocked = _manual_song_ids(db, current_ids)
     claimed: set[int] = set()
     touched: set[int] = set(current_ids)
+    moves: dict[int, list[int]] = defaultdict(list)
 
     for cluster in clusters:
         candidates = sorted({i.song_id for i in cluster} - claimed - blocked)
         song_id = candidates[0] if candidates else new_song(db).song_id
         claimed.add(song_id)
         touched.add(song_id)
+        for info in cluster:
+            if info.song_id != song_id:
+                moves[song_id].append(info.track_id)
 
-        moved = [i.track_id for i in cluster if i.song_id != song_id]
-        if moved:
-            db.query(Track).filter(Track.track_id.in_(moved)).update(
-                {Track.song_id: song_id}, synchronize_session=False
-            )
-
-    ids = [i.track_id for c in clusters for i in c]
-    if ids:
-        db.query(Track).filter(Track.track_id.in_(ids)).update(
-            {Track.grouped: True}, synchronize_session=False
+    if moves:
+        db.execute(
+            text("""
+                UPDATE tracks t SET song_id = v.song_id
+                FROM unnest(CAST(:track_ids AS integer[]), CAST(:song_ids AS integer[]))
+                    AS v(track_id, song_id)
+                WHERE t.track_id = v.track_id
+            """),
+            {
+                "track_ids": [tid for tids in moves.values() for tid in tids],
+                "song_ids": [sid for sid, tids in moves.items() for _ in tids],
+            },
         )
 
     return touched
@@ -216,16 +246,14 @@ def refresh_songs(db: Session, song_ids: Optional[set[int]] = None) -> None:
 
 
 def _block_for(db: Session, track_ids: list[int]) -> set[int]:
-    seeds = db.query(Track.track_id, Track.name, Track.isrc).filter(
-        Track.track_id.in_(track_ids)
-    ).all()
+    seeds = db.query(Track.name, Track.isrc).filter(Track.track_id == _ids(track_ids)).all()
 
     names = {_normalize_name(s.name) for s in seeds}
     isrcs = {s.isrc for s in seeds if s.isrc}
 
-    conditions = [func.lower(func.trim(Track.name)).in_(names)]
+    conditions = [_sql_normalized_name() == _strings(names)]
     if isrcs:
-        conditions.append(Track.isrc.in_(isrcs))
+        conditions.append(Track.isrc == _strings(isrcs))
 
     block = {
         row.track_id
@@ -234,14 +262,20 @@ def _block_for(db: Session, track_ids: list[int]) -> set[int]:
     }
     block.update(track_ids)
 
-    song_ids = {r[0] for r in db.query(Track.song_id).filter(Track.track_id.in_(block))}
-    block.update(r[0] for r in db.query(Track.track_id).filter(Track.song_id.in_(song_ids)))
+    song_ids = {
+        r[0] for r in db.query(Track.song_id).filter(Track.track_id == _ids(block)).distinct()
+    }
+    block.update(r[0] for r in db.query(Track.track_id).filter(Track.song_id == _ids(song_ids)))
     return block
 
 
 def regroup_all(db: Session) -> None:
+    _lock_tracks_exclusive(db)
     clusters = _cluster(_load_infos(db))
     _apply_clusters(db, clusters)
+    db.query(Track).filter(Track.song_source == "auto", Track.grouped == False).update(
+        {Track.grouped: True}, synchronize_session=False
+    )
     db.flush()
     refresh_songs(db)
 
@@ -249,9 +283,13 @@ def regroup_all(db: Session) -> None:
 def regroup_tracks(db: Session, track_ids: list[int]) -> None:
     if not track_ids:
         return
+    _lock_tracks_exclusive(db)
     block = _block_for(db, track_ids)
     clusters = _cluster(_load_infos(db, block))
     touched = _apply_clusters(db, clusters)
+    db.query(Track).filter(Track.track_id == _ids(block), Track.grouped == False).update(
+        {Track.grouped: True}, synchronize_session=False
+    )
     db.flush()
     refresh_songs(db, touched)
 
@@ -267,12 +305,13 @@ def backfill_isrc(db: Session) -> int:
 
     for _ in range(ISRC_BATCHES_PER_RUN):
         batch = (
-            db.query(Track)
+            db.query(Track.track_id, Track.spotify_id)
             .filter(Track.isrc_checked == False)
             .order_by(Track.track_id)
             .limit(ISRC_BATCH_SIZE)
             .all()
         )
+        db.rollback()
         if not batch:
             break
 
@@ -300,14 +339,17 @@ def backfill_isrc(db: Session) -> int:
             if t and t.get("id")
         }
 
-        for track in batch:
+        _lock_tracks_exclusive(db)
+        for track in db.query(Track).filter(
+            Track.track_id == _ids(t.track_id for t in batch), Track.isrc_checked == False
+        ):
             isrc = found.get(track.spotify_id)
             if isrc and track.isrc != isrc:
                 track.isrc = isrc
                 track.grouped = False
             track.isrc_checked = True
-
         db.commit()
+
         checked += len(batch)
         time.sleep(0.5)
 
@@ -315,6 +357,8 @@ def backfill_isrc(db: Session) -> int:
 
 
 def run_song_maintenance() -> None:
+    global _last_full_regroup
+
     if not _maintenance_lock.acquire(blocking=False):
         return
 
@@ -334,7 +378,10 @@ def run_song_maintenance() -> None:
             return
 
         if len(pending) > FULL_REGROUP_THRESHOLD:
+            if time.monotonic() - _last_full_regroup < FULL_REGROUP_INTERVAL_S and _last_full_regroup:
+                return
             regroup_all(db)
+            _last_full_regroup = time.monotonic()
         else:
             regroup_tracks(db, pending)
         db.commit()

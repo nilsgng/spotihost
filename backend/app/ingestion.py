@@ -19,7 +19,7 @@ from sqlalchemy import exc
 from app.database import SessionLocal
 from app.models import Artist, Album, Setting, Track, Listen, ImportJob
 from app.utils.spotify import get_valid_spotify_token
-from app.songs import new_song, normalize_isrc
+from app.songs import lock_tracks_shared, new_song, normalize_isrc
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -238,6 +238,7 @@ def create_or_get_track(
     Returns (track, created) tuple.
     """
     isrc = normalize_isrc(isrc)
+    lock_tracks_shared(db)
     track = db.query(Track).filter_by(spotify_id=spotify_id).first()
 
     if track:
@@ -262,11 +263,13 @@ def create_or_get_track(
             artist = db.query(Artist).filter_by(spotify_id=artist_spotify_id).first()
             if artist and artist not in track.artists:
                 track.artists.append(artist)
+                track.grouped = False
 
         for album_spotify_id in album_ids:
             album = db.query(Album).filter_by(spotify_id=album_spotify_id).first()
             if album and album not in track.albums:
                 track.albums.append(album)
+                track.grouped = False
 
         return track, False
 
@@ -456,6 +459,7 @@ def process_item(db: Session, item: Dict[str, Any]):
             return
 
         played_at = datetime.fromisoformat(played_at_str.replace("Z", "+00:00"))
+        lock_tracks_shared(db)
 
         # Create/get artists
         track_artist_ids = []
@@ -839,6 +843,7 @@ def _process_import_batch(
 
     tracks_data = data.get("tracks", [])
     track_id_map = {}
+    lock_tracks_shared(db)
 
     for t_data in tracks_data:
         if not t_data:

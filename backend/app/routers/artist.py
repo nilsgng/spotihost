@@ -161,9 +161,9 @@ def get_artist_details(spotify_id: str, db: Session = Depends(get_db)):
 
     # Build Tracks List
     final_tracks: list[SimpleTrack] = []
-    for song_id, track in song_primaries.items():
-        if track is None:
-            continue
+    fallback_tracks = {t.song_id: t for t in artist.tracks}
+    for song_id in song_ids:
+        track = song_primaries.get(song_id) or fallback_tracks[song_id]
         count = song_listen_map.get(song_id, 0)
         
         cover = track.image_url_small
