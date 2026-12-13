@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_serializer
 from typing import Optional, List
 from datetime import date, datetime, timezone
 
@@ -13,8 +13,7 @@ class ArtistCreate(ArtistBase):
 class ArtistOut(ArtistBase):
     artist_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AlbumBase(BaseModel):
     spotify_id: str
@@ -33,8 +32,7 @@ class AlbumCreate(AlbumBase):
 class AlbumOut(AlbumBase):
     album_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TrackBase(BaseModel):
     spotify_id: str
@@ -51,8 +49,7 @@ class TrackCreate(TrackBase):
 class TrackOut(TrackBase):
     track_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ListenCreate(BaseModel):
     track_id: int
@@ -64,10 +61,9 @@ class ListenOut(BaseModel):
     track_id: int
     played_at: datetime
 
-    class Config:
-        json_encoders = {
-            datetime: lambda v: v.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-        }
+    @field_serializer("played_at")
+    def serialize_played_at(self, v: datetime) -> str:
+        return v.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 class RecentListenItem(BaseModel):
     listen_id: int

@@ -12,7 +12,7 @@ router = APIRouter(prefix="/album", tags=["album"])
 
 @router.post("/", response_model=AlbumOut)
 def create_album(album: AlbumCreate, db: Session = Depends(get_db)):
-    db_album = Album(**album.dict())
+    db_album = Album(**album.model_dump())
     db.add(db_album)
     db.commit()
     db.refresh(db_album)

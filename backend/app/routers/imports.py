@@ -31,8 +31,8 @@ def calculate_file_hash_streaming(file_path: str, chunk_size: int = 8192) -> str
 
 @router.post("/upload")
 async def upload_file(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
     db: Session = Depends(get_db)
 ):
     """

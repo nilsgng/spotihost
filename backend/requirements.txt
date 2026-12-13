@@ -1,7 +1,7 @@
 # Core Framework
-fastapi==0.124.4
-uvicorn[standard]==0.38.0
-python-multipart==0.0.22
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
 
 # Database
 sqlalchemy==2.0.45
@@ -9,7 +9,7 @@ alembic==1.17.2
 psycopg2-binary==2.9.11
 
 # Data Validation
-pydantic==2.12.5
+pydantic==2.14.4
 
 # Scheduling
 apscheduler==3.11.2

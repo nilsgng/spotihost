@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +16,22 @@ from app.routers import (
 )
 from app.routers.charts import router as charts_router
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db = SessionLocal()
+    try:
+        ingest_interval = get_ingest_interval_minutes(db)
+    finally:
+        db.close()
+
+    schedule_ingestion(ingest_interval)
+    start_scheduler()
+    yield
+    stop_scheduler()
+
+
+app = FastAPI(lifespan=lifespan)
 
 # CORS Configuration (only needed in development)
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "")
@@ -29,23 +45,6 @@ if CORS_ORIGINS:
     )
 
 logging.basicConfig(level=logging.INFO)
-
-
-@app.on_event("startup")
-def startup_event():
-    db = SessionLocal()
-    try:
-        ingest_interval = get_ingest_interval_minutes(db)
-    finally:
-        db.close()
-
-    schedule_ingestion(ingest_interval)
-    start_scheduler()
-
-
-@app.on_event("shutdown")
-def shutdown_event():
-    stop_scheduler()
 
 
 # API Routes
