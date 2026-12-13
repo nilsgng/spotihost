@@ -4,19 +4,19 @@ uvicorn[standard]==0.56.0
 python-multipart==0.0.34
 
 # Database
-sqlalchemy==2.0.45
-alembic==1.17.2
-psycopg2-binary==2.9.11
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
 
 # Data Validation
 pydantic==2.14.4
 
 # Scheduling
-apscheduler==3.11.2
+apscheduler==3.11.3
 
 # HTTP Client
-requests==2.32.5
+requests==2.34.2
 
 # Utilities
-python-dotenv==1.2.1
-python-dateutil==2.9.0
+python-dotenv==1.2.4
+python-dateutil==4.0.0
