@@ -24,9 +24,11 @@
   text-underline-offset: 3px;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 
-  &:hover {
-    color: var(--primary-green);
-    text-decoration-color: var(--primary-green);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--primary-green);
+      text-decoration-color: var(--primary-green);
+    }
   }
 }
 
@@ -47,13 +49,15 @@
   border-radius: 8px;
   transition: background-color 0.15s ease;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.04);
-  }
+  @media (hover: hover) {
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.04);
+    }
 
-  &:hover .elementCover {
-    transform: scale(1.06);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    &:hover .elementCover {
+      transform: scale(1.06);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
   }
 }
 

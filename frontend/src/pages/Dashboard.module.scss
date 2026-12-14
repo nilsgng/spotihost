@@ -10,6 +10,11 @@
 
 .historyList {
   max-height: 36rem;
+
+  @media (max-width: 767.98px) {
+    max-height: none;
+  }
+
   overflow-y: auto;
   overflow-x: hidden;
   padding: 0 0.6rem;

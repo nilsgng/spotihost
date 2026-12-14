@@ -1,9 +1,9 @@
 import StatBlock from "../ui/StatBlock";
-import ElementBlock from "../ui/ElementBlock";
 
 import { usePlayerDetails } from "../../hooks/usePlayerDetails";
 import { FaFile, FaUsers } from "react-icons/fa";
 import Status from "../ui/Status";
+import styles from "./PlayingStatusRow.module.scss";
 
 const PlayingStatus = () => {
   const {
@@ -86,38 +86,40 @@ const PlayingStatus = () => {
       </div>
 
       {!nothingPlaying && (
-        <div className="d-md-none mb-4">
-          <ElementBlock
-            image={imageUrl}
-            title={songName}
-            title_url={songUrl}
-            label={[{ name: artistName }]}
+        <div className={`${styles.mobileTile} d-md-none`}>
+          <div
+            className={styles.mobileCover}
+            style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined}
+            role="img"
+            aria-label={`${songName} cover art`}
           />
-        </div>
-      )}
-
-
-      {!nothingPlaying && (
-        <div className="row mb-4 d-md-none">
-          <div className="col d-flex gap-2 flex-wrap">
-            <Status
-              text={isPlaying ? "Now Playing" : "Paused"}
-              status={isPlaying ? "activated" : "deactivated"}
-            />
-            <Status
-              text="Shuffle"
-              status={shuffleState.valueOf() ? "activated" : "deactivated"}
-            />
-            <Status
-              text="Repeat"
-              status={repeatState == "off" ? "deactivated" : "activated"}
-            />
-            <Status text={deviceType.valueOf()} status="neutral" />
-            {isExplicit && <Status text="Explicit" status="neutral" />}
+          <div className={styles.mobileText}>
+            {songUrl ? (
+              <a className={styles.mobileSong} href={songUrl} target="_blank" rel="noreferrer">
+                {songName}
+              </a>
+            ) : (
+              <span className={styles.mobileSong}>{songName}</span>
+            )}
+            <div className={styles.mobileArtist}>{artistName}</div>
+            <div className={styles.mobileStatus}>
+              <Status
+                text={isPlaying ? "Playing" : "Paused"}
+                status={isPlaying ? "activated" : "deactivated"}
+              />
+              <Status
+                text="Shuffle"
+                status={shuffleState.valueOf() ? "activated" : "deactivated"}
+              />
+              <Status
+                text="Repeat"
+                status={repeatState == "off" ? "deactivated" : "activated"}
+              />
+              <Status text={deviceType.valueOf()} status="neutral" />
+            </div>
           </div>
         </div>
       )}
-
     </>
   );
 };

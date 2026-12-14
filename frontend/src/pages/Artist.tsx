@@ -21,10 +21,18 @@ import {
   YearBarDiagram,
 } from "../components/charts/PlaysBarDiagrams";
 import Status from "../components/ui/Status";
+import { ListSheet, ShowAllButton } from "../components/ui/ListSheet";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useListSheet } from "../hooks/useListSheet";
+import type { SimpleTrack, SimpleAlbum } from "../types/types";
+
+const MOBILE_LIST_LIMIT = 5;
 
 const Artist: React.FC = () => {
   const { spotify_id } = useParams<{ spotify_id: string }>();
   const { artist, loading, error } = useArtistDetails(spotify_id);
+  const isMobile = useMediaQuery("(max-width: 767.98px)");
+  const sheet = useListSheet();
 
   if (loading) return <div className="container">Loading...</div>;
   if (error) return <div className="container text-danger">{error}</div>;
@@ -32,11 +40,38 @@ const Artist: React.FC = () => {
 
   const MAX_DISPLAY_ITEMS = 50;
 
-  const displayedTracks = artist.tracks.slice(0, MAX_DISPLAY_ITEMS);
-  const hasMoreTracks = artist.tracks.length > MAX_DISPLAY_ITEMS;
+  const listLimit = isMobile ? MOBILE_LIST_LIMIT : MAX_DISPLAY_ITEMS;
 
-  const displayedAlbums = artist.albums.slice(0, MAX_DISPLAY_ITEMS);
-  const hasMoreAlbums = artist.albums.length > MAX_DISPLAY_ITEMS;
+  const displayedTracks = artist.tracks.slice(0, listLimit);
+  const hasMoreTracks = !isMobile && artist.tracks.length > MAX_DISPLAY_ITEMS;
+  const showAllTracks = isMobile && artist.tracks.length > MOBILE_LIST_LIMIT;
+
+  const displayedAlbums = artist.albums.slice(0, listLimit);
+  const hasMoreAlbums = !isMobile && artist.albums.length > MAX_DISPLAY_ITEMS;
+  const showAllAlbums = isMobile && artist.albums.length > MOBILE_LIST_LIMIT;
+
+  const renderTrack = (track: SimpleTrack, rank?: number) => (
+    <ElementBlock
+      key={track.spotify_id}
+      number={rank}
+      image={track.cover_url}
+      title={track.name}
+      title_url={`/track/${track.spotify_id}`}
+      label={track.artists}
+      stat={track.listen_count != 0 ? (rank ? `${track.listen_count}` : `${track.listen_count} Listens`) : ""}
+    />
+  );
+
+  const renderAlbum = (album: SimpleAlbum, rank?: number) => (
+    <ElementBlock
+      key={album.spotify_id}
+      number={rank}
+      image={album.cover_url}
+      title={album.name}
+      title_url={`/album/${album.spotify_id}`}
+      stat={album.listen_count != 0 ? (rank ? `${album.listen_count}` : `${album.listen_count} Listens`) : ""}
+    />
+  );
 
   return (
     <div className="container">
@@ -113,6 +148,34 @@ const Artist: React.FC = () => {
             </ContentBlock>
           </div>
 
+          {/* Top Tracks */}
+          <div className="col-12 col-lg-6">
+            <h2 className={detailStyles.detailSectionHeader}>Top Tracks</h2>
+            <div className="d-flex flex-column gap-2">
+              {displayedTracks.map((track) => renderTrack(track))}
+            </div>
+            {showAllTracks && (
+              <ShowAllButton count={artist.tracks.length} onClick={() => sheet.open("tracks")} />
+            )}
+            {hasMoreTracks && (
+              <div className="text-center text-custom-muted mt-2 small">...</div>
+            )}
+          </div>
+
+          {/* Top Albums */}
+          <div className="col-12 col-lg-6">
+            <h2 className={detailStyles.detailSectionHeader}>Top Albums</h2>
+            <div className="d-flex flex-column gap-2">
+              {displayedAlbums.map((album) => renderAlbum(album))}
+            </div>
+            {showAllAlbums && (
+              <ShowAllButton count={artist.albums.length} onClick={() => sheet.open("albums")} />
+            )}
+            {hasMoreAlbums && (
+              <div className="text-center text-custom-muted mt-2 small">...</div>
+            )}
+          </div>
+
           {/* Pie Charts */}
           <div className="col-12 col-lg-6">
             <ContentBlock title="Skip Rate - Alltime">
@@ -154,51 +217,23 @@ const Artist: React.FC = () => {
         </div>
       </div>
 
-      {/* Top Tracks & Albums */}
-      <div className="row g-4 mb-4">
-        {/* Top Tracks */}
-        <div className="col-12 col-lg-6">
-          <h2 className={detailStyles.detailSectionHeader}>Top Tracks</h2>
-          <div className="d-flex flex-column gap-2">
-            {displayedTracks.map((track) => (
-              <ElementBlock
-                key={track.spotify_id}
-                image={track.cover_url}
-                title={track.name}
-                title_url={`/track/${track.spotify_id}`}
-                label={track.artists}
-                stat={
-                  track.listen_count != 0 ? `${track.listen_count} Listens` : ""
-                }
-              />
-            ))}
-          </div>
-          {hasMoreTracks && (
-            <div className="text-center text-custom-muted mt-2 small">...</div>
-          )}
-        </div>
+      <ListSheet
+        open={isMobile && sheet.active === "tracks"}
+        title="Top Tracks"
+        subtitle={artist.name}
+        onClose={sheet.close}
+      >
+        <div className="d-flex flex-column gap-2">{artist.tracks.map((track, i) => renderTrack(track, i + 1))}</div>
+      </ListSheet>
 
-        {/* Top Albums */}
-        <div className="col-12 col-lg-6">
-          <h2 className={detailStyles.detailSectionHeader}>Top Albums</h2>
-          <div className="d-flex flex-column gap-2">
-            {displayedAlbums.map((album) => (
-              <ElementBlock
-                key={album.spotify_id}
-                image={album.cover_url}
-                title={album.name}
-                title_url={`/album/${album.spotify_id}`}
-                stat={
-                  album.listen_count != 0 ? `${album.listen_count} Listens` : ""
-                }
-              />
-            ))}
-          </div>
-          {hasMoreAlbums && (
-            <div className="text-center text-custom-muted mt-2 small">...</div>
-          )}
-        </div>
-      </div>
+      <ListSheet
+        open={isMobile && sheet.active === "albums"}
+        title="Top Albums"
+        subtitle={artist.name}
+        onClose={sheet.close}
+      >
+        <div className="d-flex flex-column gap-2">{artist.albums.map((album, i) => renderAlbum(album, i + 1))}</div>
+      </ListSheet>
     </div>
   );
 };

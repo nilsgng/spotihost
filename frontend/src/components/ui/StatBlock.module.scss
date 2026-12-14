@@ -79,7 +79,7 @@
   white-space: nowrap;
 
   @media (max-width: 768px) {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     min-height: 1rem;
   }
 }
@@ -129,16 +129,18 @@
   border-radius: var(--block-border-radius);
   transition: background-color 0.2s ease;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
 
-  &:hover .iconSquare {
-    transform: scale(1.06);
-  }
+    &:hover .iconSquare {
+      transform: scale(1.06);
+    }
 
-  &:hover .iconSquare:not(.statImage) {
-    background-color: rgba(34, 197, 94, 0.2);
+    &:hover .iconSquare:not(.statImage) {
+      background-color: rgba(34, 197, 94, 0.2);
+    }
   }
 
   @media (max-width: 768px) {

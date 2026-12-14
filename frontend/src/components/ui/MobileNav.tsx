@@ -4,9 +4,9 @@ import { FaHome, FaTrophy, FaChartBar, FaSearch, FaCog } from "react-icons/fa";
 import styles from "./MobileNav.module.scss";
 
 const items = [
-  { to: "/dashboard", Icon: FaHome, label: "Dashboard" },
+  { to: "/dashboard", Icon: FaHome, label: "Home" },
   { to: "/top", Icon: FaTrophy, label: "Top" },
-  { to: "/analytics", Icon: FaChartBar, label: "Analytics" },
+  { to: "/analytics", Icon: FaChartBar, label: "Stats" },
   { to: "/search", Icon: FaSearch, label: "Search" },
   { to: "/settings", Icon: FaCog, label: "Settings" },
 ];
@@ -18,9 +18,9 @@ const MobileNav: React.FC = () => (
         key={to}
         to={to}
         className={({ isActive }) => `${styles.item} ${isActive ? styles.active : ""}`}
-        aria-label={label}
       >
-        <Icon />
+        <Icon aria-hidden="true" />
+        <span>{label}</span>
       </NavLink>
     ))}
   </nav>

@@ -88,8 +88,8 @@ const ElementBlock: React.FC<ElementBlockProps> = ({
       <div className="d-flex align-items-center gap-3 w-100 min-w-0">
         {number !== undefined && (
           <div
-            className="text-custom-muted small flex-shrink-0 text-end me-2"
-            style={{ width: "24px" }}
+            className="text-custom-muted small flex-shrink-0 text-end"
+            style={{ width: "1.75rem", fontVariantNumeric: "tabular-nums" }}
           >
             {number}
           </div>

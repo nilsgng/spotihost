@@ -162,6 +162,9 @@ export const HeatmapDiagram: React.FC = () => {
       setCellSize(Math.min(32, Math.max(10, size)));
     };
     measure();
+    requestAnimationFrame(() => {
+      scrollEl.scrollLeft = scrollEl.scrollWidth;
+    });
     const observer = new ResizeObserver(measure);
     observer.observe(scrollEl);
     return () => observer.disconnect();
@@ -255,7 +258,13 @@ export const HeatmapDiagram: React.FC = () => {
         {avgPerDay} plays/day on average
       </div>
 
-      <div className={styles.heatmapScrollContainer} ref={setScrollEl}>
+      <div
+        className={styles.heatmapScrollContainer}
+        ref={setScrollEl}
+        tabIndex={0}
+        role="region"
+        aria-label="Plays per day over the last year"
+      >
         <div className={styles.heatmapDayLabels}>
           <span />
           <span>Mon</span>

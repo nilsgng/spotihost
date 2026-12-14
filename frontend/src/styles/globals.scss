@@ -37,7 +37,7 @@
     --space-block-padding: 0.75rem;
     --space-block-gap: 1rem;
     --space-separator: 0.75rem;
-    --space-page-x: 0.4rem;
+    --space-page-x: 1rem;
     --chart-height: 240px;
   }
 }
@@ -68,9 +68,26 @@ body {
   }
 }
 
+html {
+  background-color: var(--dark-background);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (max-width: 767.98px) {
   body {
-    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 1rem);
+    overscroll-behavior-y: none;
+  }
+
+  .container {
+    padding-left: calc(var(--space-page-x) + env(safe-area-inset-left, 0px));
+    padding-right: calc(var(--space-page-x) + env(safe-area-inset-right, 0px));
   }
 }
 
@@ -199,4 +216,9 @@ input[type="number"]::-webkit-outer-spin-button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+.container .container {
+  padding-left: 0;
+  padding-right: 0;
 }

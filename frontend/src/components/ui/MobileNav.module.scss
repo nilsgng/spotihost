@@ -4,28 +4,55 @@
   right: 0;
   bottom: 0;
   z-index: 1040;
-  height: var(--mobile-nav-height);
-  padding-bottom: env(safe-area-inset-bottom, 0);
   display: flex;
-  background-color: var(--block-dark);
+  height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background-color: rgba(18, 18, 18, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transform: translateZ(0);
 }
 
 .item {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.25rem;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 1.5rem;
-  transition: color 0.15s ease;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 
-  &:hover {
-    color: var(--white);
+  svg {
+    font-size: 1.3rem;
+  }
+
+  &:active {
+    opacity: 0.7;
   }
 }
 
 .active {
   color: var(--primary-green);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    color: var(--white);
+  }
+
+  .active:hover {
+    color: var(--primary-green);
+  }
+}
+
+:global(body:has(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus)) .mobileNav {
+  display: none;
 }

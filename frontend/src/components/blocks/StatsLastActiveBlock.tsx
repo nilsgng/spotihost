@@ -22,7 +22,7 @@ const StatsLastActiveBlock = () => {
     <StatBlock
       icon={<FaHistory />}
       title={title || "Last active"}
-      value={value}
+      value={value.toLowerCase() === "active now" ? "Now" : value}
       fixedHeight
       loading={loading || recentsLoading}
     />

@@ -21,8 +21,12 @@ import {
 import { TrackPlaysLineDiagram } from "../components/charts/PlaysLineDiagrams";
 import ContentBlock from "../components/ui/ContentBlock";
 import type { TrackVersion } from "../types/types";
+import { ListSheet, ShowAllButton } from "../components/ui/ListSheet";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useListSheet } from "../hooks/useListSheet";
 
 const VERSIONS_PREVIEW_COUNT = 4;
+const MOBILE_VERSIONS_COUNT = 5;
 
 const getVersionLabel = (version: TrackVersion) => {
   const parts = [
@@ -55,6 +59,8 @@ const Track = () => {
   const { spotify_id } = useParams<{ spotify_id: string }>();
   const { track, loading, error } = useTrackDetails(spotify_id);
   const [showAllVersions, setShowAllVersions] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 767.98px)");
+  const sheet = useListSheet();
 
   if (loading) return <div className="container">Loading...</div>;
   if (error) return <div className="container text-danger">{error}</div>;
@@ -67,9 +73,23 @@ const Track = () => {
 
   const versions = groupVersionsByAlbum(track.versions ?? []);
   const hasMultipleVersions = versions.length > 1;
-  const visibleVersions = showAllVersions
-    ? versions
-    : versions.slice(0, VERSIONS_PREVIEW_COUNT);
+  const visibleVersions = isMobile
+    ? versions.slice(0, MOBILE_VERSIONS_COUNT)
+    : showAllVersions
+      ? versions
+      : versions.slice(0, VERSIONS_PREVIEW_COUNT);
+  const showVersionsSheet = isMobile && hasMultipleVersions && versions.length > MOBILE_VERSIONS_COUNT;
+
+  const renderVersion = (version: TrackVersion) => (
+    <ElementBlock
+      key={version.spotify_id}
+      image={version.cover_url}
+      title={version.album_name ?? version.name}
+      title_url={version.album_spotify_id ? `/album/${version.album_spotify_id}` : undefined}
+      label={getVersionLabel(version)}
+      stat={`${version.listen_count} Listens`}
+    />
+  );
 
   return (
     <div className="container">
@@ -158,20 +178,7 @@ const Track = () => {
           <h2 className={detailStyles.detailSectionHeader}>Appears on</h2>
           <div className="d-flex flex-column gap-2">
             {hasMultipleVersions ? (
-              visibleVersions.map((version) => (
-                <ElementBlock
-                  key={version.spotify_id}
-                  image={version.cover_url}
-                  title={version.album_name ?? version.name}
-                  title_url={
-                    version.album_spotify_id
-                      ? `/album/${version.album_spotify_id}`
-                      : undefined
-                  }
-                  label={getVersionLabel(version)}
-                  stat={`${version.listen_count} Listens`}
-                />
-              ))
+              visibleVersions.map(renderVersion)
             ) : (
               <ElementBlock
                 key={track.album.spotify_id}
@@ -183,7 +190,10 @@ const Track = () => {
               />
             )}
           </div>
-          {hasMultipleVersions && versions.length > VERSIONS_PREVIEW_COUNT && (
+          {showVersionsSheet && (
+            <ShowAllButton count={versions.length} onClick={() => sheet.open("versions")} />
+          )}
+          {!isMobile && hasMultipleVersions && versions.length > VERSIONS_PREVIEW_COUNT && (
             <div className="d-flex justify-content-end mt-2">
               <button
                 type="button"
@@ -256,6 +266,15 @@ const Track = () => {
           </div>
         </div>
       </div>
+
+      <ListSheet
+        open={showVersionsSheet && sheet.active === "versions"}
+        title="Appears on"
+        subtitle={track.name}
+        onClose={sheet.close}
+      >
+        <div className="d-flex flex-column gap-2">{versions.map(renderVersion)}</div>
+      </ListSheet>
     </div>
   );
 };
