@@ -7,6 +7,7 @@ import ElementBlock from "../components/ui/ElementBlock";
 import Separator from "../components/ui/Separator";
 import { SpotifyButton } from "../components/ui/SpotifyButton";
 import { TrackBreadcrumb } from "../components/ui/Breadcrumbs";
+import DetailHero from "../components/ui/DetailHero";
 import { capitalizeFirstChar } from "../utils/utils";
 import DateRangePicker from "../components/blocks/DateRangePicker";
 import ContentBlock from "../components/ui/ContentBlock";
@@ -33,72 +34,40 @@ const Album: React.FC = () => {
 
   return (
     <div className="container">
-      {/* Breadcrumb */}
-      <TrackBreadcrumb
-        item1={{
-          name: album.name,
-          type: "album",
-          spotify_id: spotify_id,
-        }}
-      />
-
-      {/* Hero Section */}
-      <div className={pageStyles.pageHeader}>
-        <div className="row align-items-center g-4">
-          <div className="col-auto">
-            <img
-              src={album.image_url}
-              alt={album.name}
-              className={`rounded-3 shadow ${detailStyles.detailImage}`}
-            />
-          </div>
-          <div className="col">
-            <div className="d-flex flex-column gap-2">
-              <h1 className="fw-bold mb-0">{album.name}</h1>
-
-              <div className="d-flex flex-wrap gap-2">
-                {album.artists.map((artist, index) => (
-                  <span key={artist.spotify_id}>
-                    <Link
-                      to={`/artist/${artist.spotify_id}`}
-                      className="hover-underline text-reset"
-                    >
-                      {artist.name}
-                    </Link>
-                    {index < album.artists.length - 1 && ", "}
-                  </span>
-                ))}
-              </div>
-
-              <div className="d-flex align-items-center gap-3 mt-2">
-                <SpotifyButton type="album" spotifyId={spotify_id} />
-              </div>
-
-              <div className="d-flex flex-wrap gap-4 mt-3 small">
-                <div>
-                  <span className="fw-bold">Released</span>:{" "}
-                  {album.release_date.split("-")[0]}
-                </div>
-                <div>
-                  <span className="fw-bold">Total Tracks</span>:{" "}
-                  {album.total_tracks}
-                </div>
-                <div>
-                  <span className="fw-bold">Popularity</span>:{" "}
-                  {album.popularity}/100
-                </div>
-                <div>
-                  <span className="fw-bold">Listens</span>: {album.listen_count}
-                </div>
-                <div>
-                  <span className="fw-bold">Type </span>:{" "}
-                  {capitalizeFirstChar(album.album_type)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="d-none d-md-block">
+        <TrackBreadcrumb
+          item1={{
+            name: album.name,
+            type: "album",
+            spotify_id: spotify_id,
+          }}
+        />
       </div>
+
+      <DetailHero
+        image={album.image_url}
+        title={album.name}
+        subtitle={
+          <>
+            {album.artists.map((artist, index) => (
+              <span key={artist.spotify_id}>
+                <Link to={`/artist/${artist.spotify_id}`} className="hover-underline text-reset">
+                  {artist.name}
+                </Link>
+                {index < album.artists.length - 1 && ", "}
+              </span>
+            ))}
+          </>
+        }
+        actions={<SpotifyButton type="album" spotifyId={spotify_id} />}
+        meta={[
+          { label: "Released", value: album.release_date.split("-")[0] },
+          { label: "Type", value: capitalizeFirstChar(album.album_type) },
+          { label: "Total Tracks", value: album.total_tracks },
+          { label: "Popularity", value: `${album.popularity}/100` },
+          { label: "Listens", value: album.listen_count },
+        ]}
+      />
 
       <Separator />
 

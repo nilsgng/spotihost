@@ -7,6 +7,7 @@ import Separator from "../components/ui/Separator";
 import { SpotifyButton } from "../components/ui/SpotifyButton";
 import { formatFollowers } from "../utils/utils";
 import { TrackBreadcrumb } from "../components/ui/Breadcrumbs";
+import DetailHero from "../components/ui/DetailHero";
 import ElementBlock from "../components/ui/ElementBlock";
 import {
   SkipRatePieDiagram,
@@ -75,56 +76,36 @@ const Artist: React.FC = () => {
 
   return (
     <div className="container">
-      {/* Breadcrumb */}
-      <TrackBreadcrumb
-        item1={{
-          name: artist.name,
-          type: "artist",
-          spotify_id: artist.spotify_id,
-        }}
-      />
-
-      {/* Hero Section */}
-      <div className={pageStyles.pageHeader}>
-        <div className="row align-items-center g-4">
-          <div className="col-auto">
-            <img
-              src={artist.image_url}
-              alt={artist.name}
-              className={`rounded-3 shadow ${detailStyles.detailImage}`}
-            />
-          </div>
-          <div className="col">
-            <div className="d-flex flex-column gap-2">
-              <h1 className="fw-bold mb-0">{artist.name}</h1>
-
-              <div className="d-flex align-items-center gap-3 mt-2">
-                <SpotifyButton type="artist" spotifyId={spotify_id} />
-              </div>
-
-              <div className="d-flex flex-wrap gap-4 mt-3 small">
-                <div>
-                  <strong>Followers</strong>: {formatFollowers(artist.followers)}
-                </div>
-                <div>
-                  <strong>Popularity</strong>: {artist.popularity}/100
-                </div>
-                <div>
-                  <strong>Listens</strong>: {artist.listen_count}
-                </div>
-              </div>
-
-              {artist.genres && artist.genres.length > 0 && (
-                <div className="d-flex gap-2 flex-wrap mt-3">
-                  {artist.genres.map((genre) => (
-                    <Status key={genre} text={genre} status="neutral" />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className="d-none d-md-block">
+        <TrackBreadcrumb
+          item1={{
+            name: artist.name,
+            type: "artist",
+            spotify_id: artist.spotify_id,
+          }}
+        />
       </div>
+
+      <DetailHero
+        image={artist.image_url}
+        title={artist.name}
+        roundOnMobile
+        actions={<SpotifyButton type="artist" spotifyId={spotify_id} />}
+        meta={[
+          { label: "Followers", value: formatFollowers(artist.followers) },
+          { label: "Popularity", value: `${artist.popularity}/100` },
+          { label: "Listens", value: artist.listen_count },
+        ]}
+        extra={
+          artist.genres && artist.genres.length > 0 ? (
+            <div className="d-flex gap-2 flex-wrap">
+              {artist.genres.map((genre) => (
+                <Status key={genre} text={genre} status="neutral" />
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
 
       <Separator />
 

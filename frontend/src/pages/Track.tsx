@@ -7,6 +7,7 @@ import ElementBlock from "../components/ui/ElementBlock";
 import Separator from "../components/ui/Separator";
 import { SpotifyButton } from "../components/ui/SpotifyButton";
 import { TrackBreadcrumb } from "../components/ui/Breadcrumbs";
+import DetailHero from "../components/ui/DetailHero";
 import { capitalizeFirstChar, formatDuration } from "../utils/utils";
 import DateRangePicker from "../components/blocks/DateRangePicker";
 import {
@@ -69,7 +70,7 @@ const Track = () => {
   const isSingleArtist = track.artists.length === 1;
   const artistOuterColClass = isSingleArtist ? "col-lg-6" : "col-lg-7";
   const albumOuterColClass = isSingleArtist ? "col-lg-6" : "col-lg-5";
-  const artistItemColClass = isSingleArtist ? "col-12" : "col-6";
+  const artistItemColClass = isSingleArtist ? "col-12" : "col-12 col-sm-6";
 
   const versions = groupVersionsByAlbum(track.versions ?? []);
   const hasMultipleVersions = versions.length > 1;
@@ -93,66 +94,39 @@ const Track = () => {
 
   return (
     <div className="container">
-      {/* Breadcrumb */}
-      <TrackBreadcrumb
-        item1={{
-          name: track.album.name,
-          type: "album",
-          spotify_id: track.album.spotify_id,
-        }}
-        item2={track.name}
-      />
-
-      {/* Hero Section */}
-      <div className={pageStyles.pageHeader}>
-        <div className="row align-items-center g-4">
-          <div className="col-auto">
-            <img
-              src={track.image_url}
-              alt={track.name}
-              className={`rounded-3 shadow ${detailStyles.detailImage}`}
-            />
-          </div>
-          <div className="col">
-            <div className="d-flex flex-column gap-2">
-              <h1 className="fw-bold mb-0">{track.name}</h1>
-
-              <div className="d-flex flex-wrap gap-2">
-                {track.artists.map((artist, index) => (
-                  <span key={artist.spotify_id}>
-                    <Link
-                      to={`/artist/${artist.spotify_id}`}
-                      className="hover-underline text-reset"
-                    >
-                      {artist.name}
-                    </Link>
-                    {index < track.artists.length - 1 && ", "}
-                  </span>
-                ))}
-              </div>
-
-              <div className="d-flex align-items-center gap-3 mt-2">
-                <SpotifyButton type="track" spotifyId={spotify_id} />
-              </div>
-
-              <div className="d-flex flex-wrap gap-4 mt-3 small">
-                <div>
-                  <span className="fw-bold">Duration</span>:{" "}
-                  {formatDuration(track.duration_s)}
-                </div>
-                <div>
-                  <span className="fw-bold">Popularity</span>:{" "}
-                  {track.popularity}
-                  /100
-                </div>
-                <div>
-                  <span className="fw-bold">Listens</span>: {track.listen_count}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="d-none d-md-block">
+        <TrackBreadcrumb
+          item1={{
+            name: track.album.name,
+            type: "album",
+            spotify_id: track.album.spotify_id,
+          }}
+          item2={track.name}
+        />
       </div>
+
+      <DetailHero
+        image={track.image_url}
+        title={track.name}
+        subtitle={
+          <>
+            {track.artists.map((artist, index) => (
+              <span key={artist.spotify_id}>
+                <Link to={`/artist/${artist.spotify_id}`} className="hover-underline text-reset">
+                  {artist.name}
+                </Link>
+                {index < track.artists.length - 1 && ", "}
+              </span>
+            ))}
+          </>
+        }
+        actions={<SpotifyButton type="track" spotifyId={spotify_id} />}
+        meta={[
+          { label: "Duration", value: formatDuration(track.duration_s) },
+          { label: "Popularity", value: `${track.popularity}/100` },
+          { label: "Listens", value: track.listen_count },
+        ]}
+      />
 
       <Separator />
 
