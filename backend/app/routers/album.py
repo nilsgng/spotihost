@@ -79,15 +79,6 @@ def get_album_details(spotify_id: str, db: Session = Depends(get_db)):
 
     not_skipped = (Listen.skipped == False) | (Listen.skipped == None)
 
-    album_listen_count: int = (
-        db.query(func.count(func.distinct(Listen.listen_id)))
-        .join(track_album, track_album.c.track_id == Listen.track_id)
-        .filter(track_album.c.album_id.in_(group_album_ids))
-        .filter(not_skipped)
-        .scalar()
-        or 0
-    )
-
     edition_counts = dict(
         db.query(track_album.c.album_id, func.count(Listen.listen_id))
         .join(Listen, Listen.track_id == track_album.c.track_id)
@@ -105,6 +96,7 @@ def get_album_details(spotify_id: str, db: Session = Depends(get_db)):
         .group_by(Track.song_id)
         .all()
     )
+    album_listen_count = sum(song_count_map.values())
     db_tracks_map = {t.spotify_id: t for t in group_tracks.values()}
     name_count_map = {
         normalize_name(t.name): song_count_map.get(t.song_id, 0)
