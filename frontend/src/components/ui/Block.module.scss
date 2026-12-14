@@ -1,30 +1,11 @@
 .block {
-  background: linear-gradient(135deg, var(--block-dark) 0%, rgba(24, 24, 28, 0.95) 100%);
   color: var(--white);
-  border-radius: var(--block-border-radius);
   padding: var(--space-block-padding);
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-
-  &:hover {
-    border-color: rgba(34, 197, 94, 0.2);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-  }
-
-  &:active {
-    transform: translateY(-1px);
-    border-color: rgba(34, 197, 94, 0.2);
-  }
+  min-width: 0;
 }
 
 .overflowVisible {
-  overflow: visible !important;
-
-  &:hover {
-    transform: none;
-  }
+  overflow: visible;
 }

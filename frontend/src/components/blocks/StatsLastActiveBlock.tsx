@@ -15,15 +15,14 @@ const StatsLastActiveBlock = () => {
   );
 
   if (error) {
-    return <StatBlock icon={<FaHistory />} title="Last Active" value="Error" />;
+    return <StatBlock icon={<FaHistory />} title="Last active" value="Error" />;
   }
 
   return (
     <StatBlock
       icon={<FaHistory />}
-      title={title}
-      value={value}
-      fixedHeight
+      title={title || "Last active"}
+      value={value === "Active Now" ? "Active now" : value}
       loading={loading || recentsLoading}
     />
   );

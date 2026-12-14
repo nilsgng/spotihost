@@ -60,10 +60,9 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
       >
         <LineChart
           data={chartData}
-          margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+          margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
         >
           <CartesianGrid
-            strokeDasharray="3 3"
             stroke="var(--chart-grid)"
             vertical={false}
           />
@@ -71,14 +70,14 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
             dataKey="label"
             stroke="var(--chart-axis)"
             tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-            axisLine={{ stroke: "var(--chart-axis)" }}
-            tickLine={{ stroke: "var(--chart-axis)" }}
+            axisLine={{ stroke: "var(--rule-strong)" }}
+            tickLine={false}
           />
           <YAxis
             stroke="var(--chart-axis)"
             tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-            axisLine={{ stroke: "var(--chart-axis)" }}
-            tickLine={{ stroke: "var(--chart-axis)" }}
+            axisLine={false}
+            tickLine={false}
             tickFormatter={
               tickFormatter
                 ? (val) => tickFormatter(val as number | null)
@@ -103,17 +102,12 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
             type="monotone"
             dataKey="displayValue"
             stroke={color}
-            strokeWidth={3}
-            dot={{
-              fill: "var(--dark-background)",
-              stroke: color,
-              strokeWidth: 2,
-              r: 5,
-            }}
+            strokeWidth={2}
+            dot={chartData.length <= 31 ? { r: 2.5, fill: color, strokeWidth: 0 } : false}
             activeDot={{
-              r: 7,
+              r: 4.5,
               fill: color,
-              stroke: "var(--white)",
+              stroke: "var(--dark-background)",
               strokeWidth: 2,
             }}
             connectNulls={false}

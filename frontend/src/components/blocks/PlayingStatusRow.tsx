@@ -2,9 +2,8 @@ import StatBlock from "../ui/StatBlock";
 import ElementBlock from "../ui/ElementBlock";
 
 import { usePlayerDetails } from "../../hooks/usePlayerDetails";
-import { FaFile, FaUsers } from "react-icons/fa";
-import Seperator from "../ui/Separator";
 import Status from "../ui/Status";
+import styles from "./PlayingStatusRow.module.scss";
 
 const PlayingStatus = () => {
   const {
@@ -25,51 +24,45 @@ const PlayingStatus = () => {
 
   if (error)
     return (
-      <>
-        <div className="row mb-4">
-          <div className="col">
-            <StatBlock title=" " value={error.valueOf()}></StatBlock>
-          </div>
-        </div>
-        <Seperator />
-      </>
+      <div className={styles.nowPlaying}>
+        <StatBlock title="Player" value={error.valueOf()} />
+      </div>
     );
 
   if (isLoading) return;
 
   const nothingPlaying = songName === "Nothing Playing";
+  const source = contextType
+    ? contextType.charAt(0).toUpperCase() + contextType.slice(1)
+    : null;
 
   return (
     <>
-      <div className="row mb-4 d-none d-md-flex">
-        <div className="col-12 col-md-4">
+      <div className={`${styles.nowPlaying} d-none d-md-flex`}>
+        <div className={styles.track}>
           <StatBlock
             url={songUrl}
             imageUrl={imageUrl}
-            title={
-              nothingPlaying
-                ? "Nothing Playing"
-                : isPlaying
-                  ? "Currently Playing"
-                  : "Currently Paused"
-            }
+            title={nothingPlaying ? "Nothing playing" : artistName}
             value={nothingPlaying ? "-" : songName}
           />
         </div>
-        <div className="col-12 col-md-4">
-          <StatBlock icon={<FaUsers />} title="Artist" value={artistName} />
-        </div>
-        <div className="col-12 col-md-4">
-          <StatBlock
-            url={contextUrl}
-            icon={<FaFile />}
-            title="Source"
-            value={
-              contextType
-                ? contextType.charAt(0).toUpperCase() + contextType.slice(1)
-                : "-"
-            }
-          />
+        <div className={styles.meta}>
+          {!nothingPlaying && (
+            <Status text={isPlaying ? "Playing" : "Paused"} status={isPlaying ? "activated" : "deactivated"} />
+          )}
+          {source &&
+            (contextUrl ? (
+              <a className={styles.source} href={contextUrl} target="_blank" rel="noreferrer">
+                From {source.toLowerCase()}
+              </a>
+            ) : (
+              <span className={styles.source}>From {source.toLowerCase()}</span>
+            ))}
+          <Status text="Shuffle" status={shuffleState.valueOf() ? "activated" : "deactivated"} />
+          <Status text="Repeat" status={repeatState == "off" ? "deactivated" : "activated"} />
+          <Status text={deviceType.valueOf()} status="neutral" />
+          {isExplicit && <Status text="Explicit" status="neutral" />}
         </div>
       </div>
 
@@ -83,21 +76,6 @@ const PlayingStatus = () => {
           />
         </div>
       )}
-
-      <div className="row mb-4 d-none d-md-flex">
-        <div className="col d-flex gap-2 flex-wrap">
-          <Status
-            text="Shuffle"
-            status={shuffleState.valueOf() ? "activated" : "deactivated"}
-          />
-          <Status
-            text="Repeat"
-            status={repeatState == "off" ? "deactivated" : "activated"}
-          />
-          <Status text={deviceType.valueOf()} status="neutral" />
-          {isExplicit && <Status text="Explicit" status="neutral" />}
-        </div>
-      </div>
 
       {!nothingPlaying && (
         <div className="row mb-4 d-md-none">
@@ -120,7 +98,6 @@ const PlayingStatus = () => {
         </div>
       )}
 
-      <Seperator />
     </>
   );
 };

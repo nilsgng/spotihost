@@ -9,8 +9,8 @@ const StatsDatabaseEntriesBlock = () => {
     return (
       <StatBlock
         icon={<FaDatabase />}
-        title="Database Size"
-        value={error.valueOf()}
+        title="Listens stored"
+        value="Unavailable"
       />
     );
   }
@@ -18,13 +18,8 @@ const StatsDatabaseEntriesBlock = () => {
   return (
     <StatBlock
       icon={<FaDatabase />}
-      title="Database Size"
-      value={
-        <>
-          {totalEntries.toString()}
-          <span className="d-none d-md-inline"> Entries</span>
-        </>
-      }
+      title="Listens stored"
+      value={totalEntries.toString()}
       loading={loading}
     />
   );

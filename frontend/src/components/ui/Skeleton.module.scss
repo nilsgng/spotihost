@@ -1,10 +1,10 @@
 .skeletonPulse {
-  background: linear-gradient(
-    90deg,
-    var(--block-dark) 0%,
-    rgba(255, 255, 255, 0.05) 50%,
-    var(--block-dark) 100%
-  );
-  background-size: 200% 100%;
+  background: rgba(255, 255, 255, 0.05);
   animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonPulse {
+    animation: none;
+  }
 }

@@ -1,41 +1,30 @@
 .container {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  justify-content: flex-start;
+  gap: 0.15rem;
   align-items: center;
 
   :global(.btn) {
-    padding: 0.4rem 1rem;
-    font-size: 0.9rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.85rem;
     font-weight: 500;
-    border-radius: 6px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid transparent;
+    border-radius: 4px;
+    border: none;
     background: transparent;
-    color: var(--text-soft);
-
-    &:hover {
-      color: var(--primary-green);
-      background: rgba(34, 197, 94, 0.05);
-    }
-  }
-
-  :global(.btn-primary) {
-    background: transparent;
-    border: 1px solid var(--primary-green);
-    color: var(--white);
+    color: var(--text-secondary);
     box-shadow: none;
 
     &:hover {
-      background: var(--primary-green);
-      color: white;
+      color: var(--white);
+      background: var(--row-hover);
     }
   }
 
+  :global(.btn.btn-primary) {
+    background: rgba(255, 255, 255, 0.09) !important;
+    color: var(--white);
+  }
+
   @media (max-width: 768px) {
-    flex-wrap: nowrap;
-    gap: 0.25rem;
     width: 100%;
 
     :global(.btn) {
@@ -43,23 +32,17 @@
       padding: 0.6rem 0.25rem;
       font-size: 0.8rem;
     }
-
-    .dateRangeSeparator {
-      margin: 0 0.1rem;
-      height: 1.6rem;
-      flex: 0 0 auto;
-    }
   }
 }
 
 .dateRangeSeparator {
-  color: var(--text-secondary);
-  font-weight: 300;
-  margin: 0 0.25rem;
+  width: 1px;
+  height: 1rem;
+  background: var(--rule-strong);
+  margin: 0 0.4rem;
+  color: transparent;
+  overflow: hidden;
   user-select: none;
-  display: flex;
-  align-items: center;
-  height: 2.2rem;
 }
 
 .shortLabel {

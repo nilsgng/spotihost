@@ -1,30 +1,68 @@
-.elementCover {
-  width: 3.2rem;
-  height: 3.2rem;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: 4px;
+
+  &:hover {
+    background: var(--row-hover);
+  }
+}
+
+.rank {
+  width: 1.25rem;
   flex-shrink: 0;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.25s ease;
+  text-align: right;
+  color: var(--text-faint);
+  font-size: 0.8rem;
 }
 
-.elementImage {
+.elementCover {
+  width: 2.5rem;
+  height: 2.5rem;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-color: rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
 }
 
-[data-block]:hover .elementCover {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-  transform: scale(1.05);
+.text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.title {
+  display: block;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .elementStat {
-  min-width: 80px;
-
-  @media (max-width: 768px) {
-    min-width: 60px;
-  }
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }

@@ -1,0 +1,31 @@
+.nowPlaying {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  padding: 0 0 1.25rem;
+  min-width: 0;
+}
+
+.track {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.source {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--white);
+  }
+}

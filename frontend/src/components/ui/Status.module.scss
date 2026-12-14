@@ -1,31 +1,33 @@
 .status {
-  padding: 0.25rem 0.5rem;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 4px;
+  gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 400;
   white-space: nowrap;
   flex-shrink: 0;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 
-  &:hover {
-    border-color: rgba(255, 255, 255, 0.1);
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.8;
   }
 }
 
 .activated {
-  color: #4ade80;
+  color: var(--primary-green);
 }
 
 .deactivated {
-  color: var(--text-soft);
+  color: var(--text-faint);
 }
 
 .neutral {
-  color: var(--text-soft);
+  color: var(--text-secondary);
+
+  &::before {
+    display: none;
+  }
 }
