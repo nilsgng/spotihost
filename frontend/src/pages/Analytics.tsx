@@ -7,7 +7,6 @@ import {
   ContextPieDiagram,
 } from "../components/charts/PieDiagrams";
 import ContentBlock from "../components/ui/ContentBlock";
-import Separator from "../components/ui/Separator";
 import { TotalPlaysLineDiagram } from "../components/charts/PlaysLineDiagrams";
 import { HeatmapDiagram } from "../components/charts/HeatmapDiagram";
 import DateRangePicker from "../components/blocks/DateRangePicker";
@@ -22,41 +21,16 @@ const Analytics: React.FC = () => {
         <h1>Analytics</h1>
       </div>
 
-      <Separator />
 
-      {/* Information Section */}
-      <div className="row g-4 mb-4">
-        <div className="col-12">
-          <ContentBlock title="Note on analytics:">
-            <p className="mb-2">
-              The following stats can only be calculated from history imports:
-            </p>
-
-            <ul className="ps-3 mb-3">
-              <li>Skip Rate</li>
-              <li>Completion Rate</li>
-              <li>Listens per plattform</li>
-            </ul>
-
-            <p className="mb-2">
-              The following stats can only be calculated from fetched listens:
-            </p>
-
-            <ul className="ps-3 mb-3">
-              <li>Listens per context</li>
-            </ul>
-
-            <p>
-              To ensure the most accurate results, it is recommend importing
-              your Spotify history every few weeks. <br />
-              Listens are automatically merged, giving you access to the new
-              data.
-            </p>
-          </ContentBlock>
-        </div>
-      </div>
-
-      <Separator />
+      <aside className={pageStyles.note}>
+        <h2 className={pageStyles.noteTitle}>Where these stats come from</h2>
+        <p>
+          Skip rate, completion rate and listens per platform come from your
+          Spotify history imports. Listens per context comes from listens
+          fetched live. Import your history every few weeks to keep them
+          accurate; listens are merged automatically.
+        </p>
+      </aside>
 
       <div className={`row ${pageStyles.pageSection}`}>
         <div className="col">
@@ -72,7 +46,6 @@ const Analytics: React.FC = () => {
           </ContentBlock>
         </div>
 
-        <Separator />
 
         <div className="col-12">
           <ContentBlock title="Listening Activity" overflowVisible>
@@ -80,7 +53,6 @@ const Analytics: React.FC = () => {
           </ContentBlock>
         </div>
 
-        <Separator />
 
         {/* Average Charts */}
         <div className="col-12 col-lg-6">
@@ -95,35 +67,33 @@ const Analytics: React.FC = () => {
           </ContentBlock>
         </div>
 
-        <Separator />
 
         {/* Pie Charts */}
         <div className="col-12 col-lg-6">
           <ContentBlock title="Skip Rate">
-            <SkipRatePieDiagram height={500} donut={true} />
+            <SkipRatePieDiagram height={380} donut={true} />
           </ContentBlock>
         </div>
 
         <div className="col-12 col-lg-6">
           <ContentBlock title="Completion Rate">
-            <CompletionRatePieDiagram height={500} donut={true} />
+            <CompletionRatePieDiagram height={380} donut={true} />
           </ContentBlock>
         </div>
 
         <div className="col-12 col-lg-6">
           <ContentBlock title="Listens per Platform">
-            <PlatformPieDiagram height={500} donut={true} />
+            <PlatformPieDiagram height={380} donut={true} />
           </ContentBlock>
         </div>
 
         <div className="col-12 col-lg-6">
           <ContentBlock title="Listens per Context">
-            <ContextPieDiagram height={500} donut={true} />
+            <ContextPieDiagram height={380} donut={true} />
           </ContentBlock>
         </div>
       </div>
 
-      <Separator />
     </div>
   );
 };

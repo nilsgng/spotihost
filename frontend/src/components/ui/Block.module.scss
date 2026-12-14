@@ -1,11 +1,10 @@
 .block {
   color: var(--white);
-  padding: var(--space-block-padding);
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
 .overflowVisible {
-  overflow: visible;
+  overflow: visible !important;
 }

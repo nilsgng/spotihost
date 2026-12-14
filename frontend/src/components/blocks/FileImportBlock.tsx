@@ -341,9 +341,9 @@ const FileImportBlock: React.FC = () => {
       {/* File List */}
       {files.length > 0 && (
         <>
-          <h6 className={`mb-2 text-custom-muted ${styles.sectionTitle}`}>
+          <h3 className={`h6 mb-2 text-custom-muted ${styles.sectionTitle}`}>
             Import Jobs ({files.length})
-          </h6>
+          </h3>
           <div className="d-flex flex-column gap-2">
             {files.map((file) => {
               const isActive =

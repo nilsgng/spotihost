@@ -9,18 +9,20 @@
 }
 
 .searchInput {
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid transparent;
-  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
   color: var(--white);
-  padding: 0.4rem 0.75rem 0.4rem 2.1rem;
+  padding: 0.5rem 1rem 0.5rem 2.5rem;
   width: 100%;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
 
   &:focus {
     outline: none;
-    border-color: var(--rule-strong);
-    background-color: rgba(255, 255, 255, 0.07);
+    border-color: var(--primary-green);
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
   }
 
   &::placeholder {
@@ -36,7 +38,7 @@
 
 .searchIcon {
   position: absolute;
-  left: 0.75rem;
+  left: 0.85rem;
   color: var(--text-secondary);
   pointer-events: none;
   font-size: 0.85rem;
@@ -53,7 +55,7 @@
   max-height: 400px;
   overflow-y: auto;
   z-index: 1050;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
 }
 
 .searchResultItem {
@@ -102,14 +104,17 @@
 }
 
 .searchResultSecondary {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
 }
 
 .searchResultType {
-  font-size: 0.65rem;
-  color: var(--text-secondary);
   font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  background-color: rgba(255, 255, 255, 0.06);
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
   flex-shrink: 0;
 }
 

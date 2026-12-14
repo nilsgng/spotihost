@@ -172,8 +172,6 @@ const Album: React.FC = () => {
         </div>
       </div>
 
-      <Separator />
-
       {/* Stats Section */}
       <div className="mb-4">
         <h2 className={detailStyles.detailSectionHeader}>Extra Stats</h2>

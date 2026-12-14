@@ -49,7 +49,7 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
         fill="var(--white)"
         textAnchor="middle"
         style={{
-          fontSize: "0.75rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
           filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.3))",
         }}
@@ -84,7 +84,7 @@ export const BarDiagram: React.FC<BarDiagramProps> = ({
           <XAxis
             dataKey="label"
             stroke="var(--chart-axis)"
-            tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
+            tick={{ fill: "var(--chart-axis)", fontSize: 13 }}
             axisLine={{ stroke: "var(--chart-axis)" }}
             tickLine={{ stroke: "var(--chart-axis)" }}
             interval={0}

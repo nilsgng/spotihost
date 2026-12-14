@@ -1,56 +1,47 @@
 .navbar {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 1.5rem;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 2.5rem;
-  height: 3.75rem;
-  border-bottom: 1px solid var(--rule);
 
   :global(.navbar-brand) {
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-size: 1.75rem;
     color: var(--white);
     text-decoration: none;
-    margin: 0;
+    font-weight: 600;
+
+    &:hover {
+      color: var(--primary-green);
+    }
   }
 
   :global(.nav-link) {
     color: var(--text-secondary);
-    font-size: 0.9rem;
-    font-weight: 500;
+    font-size: 1.1rem;
     text-decoration: none;
-    padding: 0;
+    transition: color 0.2s ease;
     position: relative;
-    height: 3.75rem;
-    display: flex;
-    align-items: center;
 
     &:hover {
-      color: var(--white);
+      color: var(--primary-green);
     }
   }
 
   :global(.nav-link.active) {
-    color: var(--white) !important;
+    color: var(--primary-green) !important;
+    font-weight: 600;
 
     &::after {
       content: '';
       position: absolute;
-      bottom: -1px;
+      bottom: -4px;
       left: 0;
       right: 0;
       height: 2px;
       background: var(--primary-green);
+      border-radius: 2px;
     }
   }
-}
-
-.links {
-  display: flex;
-  gap: 1.75rem;
-  margin-right: auto;
-}
-
-.search {
-  width: clamp(240px, 22vw, 380px);
 }

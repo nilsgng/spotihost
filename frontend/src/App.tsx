@@ -32,10 +32,12 @@ const AppContent: React.FC = () => {
     <div className="max-width-page">
       <div className="container">
         <Navbar />
-        {statusComponent && (
-          <div className="mb-3">{statusComponent}</div>
-        )}
-        {!statusComponent && content}
+        <main>
+          {statusComponent && (
+            <div className="mb-3">{statusComponent}</div>
+          )}
+          {!statusComponent && content}
+        </main>
       </div>
     </div>
   );

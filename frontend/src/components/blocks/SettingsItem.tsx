@@ -46,6 +46,7 @@ const SettingItem: FC<SettingItemProps> = ({
             <input
               id={id}
               type={type}
+              aria-label={label}
               className={`form-control ${styles.input}`}
               value={value}
               onChange={(e) => onChange(e.target.value)}

@@ -38,6 +38,7 @@ const ContentBlock: React.FC<ContentBlockProps> = ({
   }
 
   if (loading) {
+    displayTitle = title;
     displayChildren = (
       <div className="d-flex flex-column gap-2">
         {[...Array(5)].map((_, i) => (
@@ -47,30 +48,38 @@ const ContentBlock: React.FC<ContentBlockProps> = ({
     );
   }
 
+  const handleClick = () => {
+    if (!loading && onButtonClick) {
+      onButtonClick();
+    }
+  };
+
   return (
-    <Block
-      fullWidth
-      className={`${styles.section} ${className}`}
-      style={style}
-      overflowVisible={overflowVisible}
-    >
-      <div className={styles.header}>
-        <div>
-          <h2 className={styles.title}>{displayTitle}</h2>
-          {description && <small className={styles.description}>{description}</small>}
+    <Block fullWidth className={`${styles.section} ${className}`} style={style} overflowVisible={overflowVisible}>
+      <div className="d-flex flex-column h-100 min-h-0">
+        <div className="mb-3">
+          <h2 className={`fs-6 mb-1 ${styles.title}`}>{displayTitle}</h2>
+          {description && (
+            <small className="text-custom-muted">{description}</small>
+          )}
         </div>
+
+        {displayChildren && (
+          <div className="flex-grow-1 mb-3 d-flex flex-column min-h-0">{displayChildren}</div>
+        )}
+
         {buttonLabel && onButtonClick && (
-          <button
-            className={styles.actionButton}
-            onClick={() => !loading && onButtonClick()}
-            disabled={loading}
-          >
-            {buttonLabel}
-          </button>
+          <div className="d-flex justify-content-end">
+            <button
+              className={`btn-sm ${styles.actionButton}`}
+              onClick={handleClick}
+              disabled={loading}
+            >
+              {buttonLabel}
+            </button>
+          </div>
         )}
       </div>
-
-      {displayChildren && <div className="flex-grow-1 d-flex flex-column min-h-0">{displayChildren}</div>}
     </Block>
   );
 };

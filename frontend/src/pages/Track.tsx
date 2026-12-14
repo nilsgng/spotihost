@@ -197,8 +197,6 @@ const Track = () => {
         </div>
       </div>
 
-      <Separator />
-
       {/* Stats Section */}
       <div className="mb-4">
         <div className={`row ${pageStyles.pageSection}`}>

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useDateRange } from "../hooks/useDateRange";
 
 import DateRangePicker from "../components/blocks/DateRangePicker";
+import Separator from "../components/ui/Separator";
 import PlayingStatus from "../components/blocks/PlayingStatusRow";
 import HistoryBlock from "../components/blocks/HistoryBlock";
 import TopRankingBlock from "../components/blocks/TopRankingBlock";
@@ -31,41 +32,69 @@ const Dashboard: FC = () => {
 
   return (
     <div className="container">
-      <header className={pageStyles.pageHeader}>
+      {/* Header */}
+      <div className={pageStyles.pageHeader}>
         <h1>Dashboard</h1>
-        <DateRangePicker />
-      </header>
-
-      {playerActive && <PlayingStatus />}
-
-      <div className={styles.stats}>
-        <StatsPlaysBlock startDate={startISO} endDate={endISO} selectedRange={selectedRange} />
-        <StatsMinutesBlock startDate={startISO} endDate={endISO} />
-        <StatsArtistsBlock startDate={startISO} endDate={endISO} selectedRange={selectedRange} />
-        <StatsStreakBlock />
-        <StatsLastActiveBlock />
-        <StatsDatabaseEntriesBlock />
       </div>
 
-      <div className={styles.grid}>
-        <div className={styles.chart}>
-          <ContentBlock title="Minutes listened">
+      <div className={`row ${pageStyles.pageSection}`}>
+        <div className="col">
+          <DateRangePicker />
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Playing Status */}
+      {playerActive && (
+        <div className="mb-4">
+          <PlayingStatus />
+        </div>
+      )}
+
+      <div className="row g-3 mb-4">
+        <div className="col-6 col-md-4">
+          <StatsStreakBlock />
+        </div>
+        <div className="col-6 col-md-4">
+          <StatsPlaysBlock startDate={startISO} endDate={endISO} selectedRange={selectedRange} />
+        </div>
+        <div className="col-6 col-md-4">
+          <StatsMinutesBlock startDate={startISO} endDate={endISO} />
+        </div>
+        <div className="col-6 col-md-4">
+          <StatsArtistsBlock startDate={startISO} endDate={endISO} selectedRange={selectedRange} />
+        </div>
+        <div className="col-6 col-md-4">
+          <StatsDatabaseEntriesBlock />
+        </div>
+        <div className="col-6 col-md-4">
+          <StatsLastActiveBlock />
+        </div>
+      </div>
+
+      <div className={styles.layout}>
+        <div className="d-flex flex-column gap-4 min-w-0">
+          <ContentBlock title="Total Minutes Listened">
             <TotalMinutesLineDiagram />
           </ContentBlock>
-        </div>
 
-        {rankings.map((type) => (
-          <div key={type} className={styles[type]}>
-            <TopRankingBlock
-              type={type}
-              limit={5}
-              startDate={startISO}
-              endDate={endISO}
-              buttonLabel="Show all"
-              onButtonClick={() => navigate(`/top/${type}`)}
-            />
+          <div className="row g-4">
+            {rankings.map((type) => (
+              <div key={type} className="col-12 col-md-4">
+                <TopRankingBlock
+                  className="h-100 d-flex flex-column"
+                  type={type}
+                  limit={5}
+                  startDate={startISO}
+                  endDate={endISO}
+                  buttonLabel="Show more"
+                  onButtonClick={() => navigate(`/top/${type}`)}
+                />
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
 
         <div className={styles.history}>
           <HistoryBlock listClassName={styles.historyList} />

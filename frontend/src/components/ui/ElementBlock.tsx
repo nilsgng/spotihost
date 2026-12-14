@@ -1,6 +1,7 @@
 import React from "react";
 import { FaQuestion } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import Block from "./Block";
 import type { ArtistLink } from "../../types/types";
 import styles from "./ElementBlock.module.scss";
 
@@ -23,48 +24,96 @@ const ElementBlock: React.FC<ElementBlockProps> = ({
   title_url,
   number,
   className = "",
+  fullWidth = true,
 }) => {
-  const artists = label?.map((artist, index) => (
-    <React.Fragment key={artist.url || index}>
-      {artist.url ? (
-        <Link to={artist.url} className="hover-underline">
-          {artist.name}
-        </Link>
-      ) : (
-        <span>{artist.name}</span>
-      )}
-      {index < label.length - 1 && ", "}
-    </React.Fragment>
-  ));
+  const renderImage = () => {
+    const imageStyle = image ? { backgroundImage: `url(${image})` } : {};
+    const ariaLabel = image ? `${title} cover art` : "No cover art available";
 
-  return (
-    <div className={`${styles.row} ${className}`}>
-      {number !== undefined && <div className={styles.rank}>{number}</div>}
-
+    return (
       <div
         role="img"
-        aria-label={image ? `${title} cover art` : "No cover art available"}
-        className={styles.elementCover}
-        style={image ? { backgroundImage: `url(${image})` } : undefined}
+        aria-label={ariaLabel}
+        className={`${styles.elementCover} ${styles.elementImage} rounded-2${
+          !image
+            ? " bg-primary text-white d-flex align-items-center justify-content-center"
+            : ""
+        }`}
+        style={imageStyle}
       >
-        {!image && <FaQuestion aria-hidden="true" size={12} />}
+        {!image && <FaQuestion aria-hidden="true" />}
       </div>
+    );
+  };
 
-      <div className={styles.text}>
-        {title_url ? (
-          <Link to={title_url} className={`${styles.title} hover-underline`} title={title}>
-            {title}
-          </Link>
-        ) : (
-          <span className={styles.title} title={title}>
-            {title}
-          </span>
-        )}
-        {artists && artists.length > 0 && <div className={styles.label}>{artists}</div>}
-      </div>
+  const renderArtists = () => {
+    if (!label || label.length === 0) return null;
 
-      {stat && <div className={styles.elementStat}>{stat}</div>}
+    return label.map((artist, index) => {
+      const isLast = index === label.length - 1;
+      const key = artist.url || index;
+
+      return (
+        <React.Fragment key={key}>
+          {artist.url ? (
+            <Link to={artist.url} className={styles.artistLink}>
+              {artist.name}
+            </Link>
+          ) : (
+            <span>{artist.name}</span>
+          )}
+          {!isLast && ", "}
+        </React.Fragment>
+      );
+    });
+  };
+
+  const titleContent = title_url ? (
+    <Link
+      to={title_url}
+      className={`fw-bold text-truncate d-block ${styles.titleLink}`}
+      title={title}
+      style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+    >
+      {title}
+    </Link>
+  ) : (
+    <div className="fw-bold text-truncate" title={title} style={{ minWidth: 0 }}>
+      {title}
     </div>
+  );
+
+  return (
+    <Block fullWidth={fullWidth} className={`min-w-0 ${styles.row} ${className}`}>
+      <div className="d-flex align-items-center gap-3 w-100 min-w-0">
+        {number !== undefined && (
+          <div
+            className="text-custom-muted small flex-shrink-0 text-end me-2"
+            style={{ width: "24px" }}
+          >
+            {number}
+          </div>
+        )}
+
+        <div className="flex-shrink-0">{renderImage()}</div>
+
+        <div className="flex-grow-1 text-start min-w-0 overflow-hidden">
+          {titleContent}
+
+          {label && label.length > 0 && (
+            <div className="text-custom-muted small text-truncate">
+              {renderArtists()}
+            </div>
+          )}
+        </div>
+
+        {stat && (
+          <div className={`text-end flex-shrink-0 ${styles.elementStat}`}>
+            <div className="text-custom-muted small text-nowrap">{stat}</div>
+          </div>
+        )}
+      </div>
+    </Block>
   );
 };
 

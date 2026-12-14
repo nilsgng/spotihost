@@ -1,7 +1,7 @@
 .chartContainer {
   width: 100%;
   height: var(--chart-height);
-  padding: 0;
+  padding: 0.5rem;
 
   @media (max-width: 768px) {
     padding: 0;
@@ -10,24 +10,25 @@
 
 .chartTooltip {
   background-color: var(--block-dark);
-  border: 1px solid var(--rule-strong);
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--text-secondary);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
   color: var(--white);
   min-width: 80px;
-  text-align: left;
+  text-align: center;
 }
 
 .chartTooltipHeader {
-  font-size: 0.8rem;
-  margin-bottom: 0.2rem;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
   font-weight: 500;
   color: var(--text-soft);
 }
 
 .chartTooltipValue {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: bold;
   color: var(--primary-green);
 }
 
@@ -52,9 +53,9 @@
 }
 
 .chartLegendColor {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--block-border-radius);
   flex-shrink: 0;
 }
 

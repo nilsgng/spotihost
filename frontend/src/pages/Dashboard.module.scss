@@ -1,58 +1,29 @@
-.stats {
+.layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  column-gap: 2.5rem;
-  overflow: hidden;
-  margin-bottom: var(--space-section);
-
-  > div {
-    position: relative;
-    padding: 0.9rem 0;
-    min-width: 0;
-
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: -1.25rem;
-      width: 1px;
-      background: var(--rule);
-    }
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
 }
 
-.grid {
-  display: grid;
-  gap: var(--space-section) 2.5rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas:
-    "chart chart chart"
-    "artists tracks albums"
-    "history history history";
+.history {
+  min-width: 0;
 }
-
-.chart { grid-area: chart; min-width: 0; }
-.artists { grid-area: artists; min-width: 0; }
-.tracks { grid-area: tracks; min-width: 0; }
-.albums { grid-area: albums; min-width: 0; }
-.history { grid-area: history; min-width: 0; position: relative; }
 
 .historyList {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  column-gap: 2.5rem;
-  align-content: start;
+  max-height: 36rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 0.6rem;
+  margin: 0 -0.6rem;
 }
 
-@media (min-width: 1400px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(320px, 0.9fr);
-    grid-template-areas:
-      "chart chart chart history"
-      "artists tracks albums history";
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    gap: 2.5rem;
+  }
+
+  .history {
+    position: relative;
   }
 
   .history > * {
@@ -61,12 +32,8 @@
   }
 
   .historyList {
-    grid-template-columns: minmax(0, 1fr);
-    overflow-y: auto;
-    overflow-x: hidden;
+    max-height: none;
     flex: 1;
     min-height: 0;
-    padding: 0 0.25rem 0 0.5rem;
-    margin-left: -0.5rem;
   }
 }

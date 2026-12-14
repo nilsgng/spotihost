@@ -10,7 +10,7 @@ const StatsDatabaseEntriesBlock = () => {
       <StatBlock
         icon={<FaDatabase />}
         title="Listens stored"
-        value="Unavailable"
+        value={error.valueOf()}
       />
     );
   }
@@ -19,7 +19,7 @@ const StatsDatabaseEntriesBlock = () => {
     <StatBlock
       icon={<FaDatabase />}
       title="Listens stored"
-      value={totalEntries.toString()}
+      value={totalEntries.toLocaleString()}
       loading={loading}
     />
   );

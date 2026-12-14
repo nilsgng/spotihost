@@ -4,7 +4,6 @@ import styles from "./Top.module.scss";
 import { Link } from "react-router-dom";
 import { useDateRange } from "../hooks/useDateRange";
 import DateRangePicker from "../components/blocks/DateRangePicker";
-import Separator from "../components/ui/Separator";
 import TopRankingBlock from "../components/blocks/TopRankingBlock";
 
 export type RankingType = "artists" | "tracks" | "albums";
@@ -66,8 +65,6 @@ const Top = () => {
           </div>
         </div>
       </div>
-
-      <Separator />
 
       <div className="row justify-content-center g-4">
         <div className="col">

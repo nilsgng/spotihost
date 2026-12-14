@@ -50,7 +50,6 @@ const Settings: React.FC = () => {
       <div className={pageStyles.pageHeader}>
         <h1>Settings</h1>
       </div>
-      <Separator />
 
       <div className="row g-4">
         {/* General Settings */}

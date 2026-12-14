@@ -140,12 +140,32 @@ function computeMonthLabels(cells: GridCell[]): MonthLabel[] {
 export const HeatmapDiagram: React.FC = () => {
   const { data, loading } = useHeatmapData();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const [cellSize, setCellSize] = useState<number | null>(null);
   const [tooltip, setTooltip] = useState<{
     date: string;
     plays: string;
     x: number;
     y: number;
   } | null>(null);
+
+  useEffect(() => {
+    if (!scrollEl || !data) return;
+    const weeks = Math.max(1, ...buildGridCells(data).map((c) => c.week + 1));
+    const measure = () => {
+      const labels = scrollEl.firstElementChild as HTMLElement | null;
+      const styles = getComputedStyle(scrollEl);
+      const gap = parseFloat(styles.getPropertyValue("--heatmap-gap")) || 3;
+      const columnGap = parseFloat(styles.columnGap) || 0;
+      const available = scrollEl.clientWidth - (labels?.offsetWidth ?? 0) - columnGap;
+      const size = Math.floor((available - (weeks - 1) * gap) / weeks);
+      setCellSize(Math.min(32, Math.max(10, size)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scrollEl);
+    return () => observer.disconnect();
+  }, [scrollEl, data]);
 
   useEffect(() => {
     if (!tooltip) return;
@@ -225,13 +245,17 @@ export const HeatmapDiagram: React.FC = () => {
   };
 
   return (
-    <div className={styles.heatmapWrapper} ref={wrapperRef}>
+    <div
+      className={styles.heatmapWrapper}
+      ref={wrapperRef}
+      style={cellSize ? ({ "--heatmap-cell": `${cellSize}px` } as React.CSSProperties) : undefined}
+    >
       <div className={styles.heatmapSummary}>
         {totalPlays.toLocaleString()} plays in the last year &middot;{" "}
         {avgPerDay} plays/day on average
       </div>
 
-      <div className={styles.heatmapScrollContainer}>
+      <div className={styles.heatmapScrollContainer} ref={setScrollEl}>
         <div className={styles.heatmapDayLabels}>
           <span />
           <span>Mon</span>

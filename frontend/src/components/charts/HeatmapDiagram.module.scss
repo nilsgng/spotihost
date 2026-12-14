@@ -30,8 +30,12 @@
   padding-top: 20px;
 
   span {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--text-secondary);
+
+    @media (max-width: 768px) {
+      font-size: 0.65rem;
+    }
     line-height: var(--heatmap-cell);
   }
 }
@@ -48,8 +52,12 @@
 
   span {
     position: absolute;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--text-secondary);
+
+    @media (max-width: 768px) {
+      font-size: 0.65rem;
+    }
     white-space: nowrap;
   }
 }
@@ -98,14 +106,14 @@
   align-items: center;
   gap: 0.25rem;
   margin-top: 0.75rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
   justify-content: flex-end;
 }
 
 .heatmapLegendCell {
-  width: var(--heatmap-cell);
-  height: var(--heatmap-cell);
+  width: 12px;
+  height: 12px;
   border-radius: 2px;
   display: inline-block;
 }

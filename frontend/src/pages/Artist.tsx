@@ -154,8 +154,6 @@ const Artist: React.FC = () => {
         </div>
       </div>
 
-      <Separator />
-
       {/* Top Tracks & Albums */}
       <div className="row g-4 mb-4">
         {/* Top Tracks */}

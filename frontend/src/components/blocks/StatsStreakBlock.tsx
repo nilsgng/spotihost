@@ -8,14 +8,14 @@ const StatsStreakBlock: FC = () => {
 
   if (error) {
     return (
-      <StatBlock icon={<FaFire />} title="Listening streak" value="Error" />
+      <StatBlock icon={<FaFire />} title="Listening Streak" value="Error" />
     );
   }
 
   return (
     <StatBlock
       icon={<FaFire />}
-      title="Listening streak"
+      title="Listening Streak"
       value={streak.toString()}
       loading={loading}
     />

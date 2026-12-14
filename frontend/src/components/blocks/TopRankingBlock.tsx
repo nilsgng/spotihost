@@ -33,9 +33,9 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
   className = "",
 }) => {
   const titles: Record<RankingType, string> = {
-    artists: "Top artists",
-    tracks: "Top songs",
-    albums: "Top albums",
+    artists: "Top Artists",
+    tracks: "Top Songs",
+    albums: "Top Albums",
   };
   const title = titles[type];
 
@@ -76,7 +76,7 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
 
   // Render Loading or Empty State
   const renderStatusMessage = (message: string) => (
-    <div className="text-custom-muted small">
+    <div className="d-flex justify-content-center align-items-center text-secondary h-100">
       {message}
     </div>
   );
@@ -87,7 +87,7 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
       buttonLabel={buttonLabel}
       onButtonClick={onButtonClick}
       loading={loading}
-      className={className}
+      className={`h-100 d-flex flex-column ${className}`}
       style={style}
     >
       {error ? (
@@ -95,8 +95,8 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
       ) : data.length === 0 && !loading ? (
         renderStatusMessage("No data found")
       ) : (
-        <div className="d-flex flex-column">
-          {data.map((item, index) => {
+        <div className="d-flex flex-column flex-grow-1 gap-2">
+          {data.map((item) => {
             const { title_url, image, label } = getItemDetails(item);
             const key = (item as SimpleTrack | SimpleAlbum | SimpleArtist)
               .spotify_id;
@@ -108,8 +108,8 @@ const TopRankingBlock: FC<TopRankingBlockProps> = ({
                 title={item.name}
                 title_url={title_url}
                 label={label}
-                number={index + 1}
-                stat={`${item.listen_count} plays`}
+                stat={`${item.listen_count} Listens`}
+                fullWidth={false}
               />
             );
           })}

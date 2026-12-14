@@ -60,24 +60,25 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
       >
         <LineChart
           data={chartData}
-          margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+          margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
         >
           <CartesianGrid
+            strokeDasharray="3 3"
             stroke="var(--chart-grid)"
             vertical={false}
           />
           <XAxis
             dataKey="label"
             stroke="var(--chart-axis)"
-            tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-            axisLine={{ stroke: "var(--rule-strong)" }}
-            tickLine={false}
+            tick={{ fill: "var(--chart-axis)", fontSize: 13 }}
+            axisLine={{ stroke: "var(--chart-axis)" }}
+            tickLine={{ stroke: "var(--chart-axis)" }}
           />
           <YAxis
             stroke="var(--chart-axis)"
-            tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-            axisLine={false}
-            tickLine={false}
+            tick={{ fill: "var(--chart-axis)", fontSize: 13 }}
+            axisLine={{ stroke: "var(--chart-axis)" }}
+            tickLine={{ stroke: "var(--chart-axis)" }}
             tickFormatter={
               tickFormatter
                 ? (val) => tickFormatter(val as number | null)
@@ -102,12 +103,17 @@ export const LineDiagram: React.FC<LineDiagramProps> = ({
             type="monotone"
             dataKey="displayValue"
             stroke={color}
-            strokeWidth={2}
-            dot={chartData.length <= 31 ? { r: 2.5, fill: color, strokeWidth: 0 } : false}
+            strokeWidth={3}
+            dot={{
+              fill: "var(--dark-background)",
+              stroke: color,
+              strokeWidth: 2,
+              r: 5,
+            }}
             activeDot={{
-              r: 4.5,
+              r: 7,
               fill: color,
-              stroke: "var(--dark-background)",
+              stroke: "var(--white)",
               strokeWidth: 2,
             }}
             connectNulls={false}

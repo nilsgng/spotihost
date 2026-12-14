@@ -10,10 +10,10 @@ const Navbar: React.FC = () => {
 
   return (
     <nav className={`${styles.navbar} d-none d-md-flex`}>
-      <NavLink className="navbar-brand" to="/dashboard">
+      <NavLink className="navbar-brand fs-3" to="/dashboard">
         SpotiHost
       </NavLink>
-      <div className={styles.links}>
+      <div className="d-flex gap-4 mx-auto">
         <NavLink
           className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           to="/dashboard"
@@ -34,7 +34,7 @@ const Navbar: React.FC = () => {
           Analytics
         </NavLink>
       </div>
-      <div className={styles.search}>
+      <div className="d-none d-md-block me-3" style={{ width: "280px" }}>
         <SearchBar />
       </div>
       <div className="d-flex align-items-center">
