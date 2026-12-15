@@ -8,6 +8,7 @@ export const DateRangeProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [selectedRange, setSelectedRange] = useState<DateRangeKey>("4w");
   const [customRange, setCustomRange] = useState<CustomRange | null>(null);
+  const [customAppliedAt, setCustomAppliedAt] = useState<Date | null>(null);
   const [timeZone] = useState<string>(() => {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -23,13 +24,15 @@ export const DateRangeProvider: React.FC<{ children: React.ReactNode }> = ({
       selectedRange,
       setSelectedRange,
       customRange,
+      customAppliedAt,
       setCustomRange: (range: CustomRange) => {
         setCustomRange(range);
+        setCustomAppliedAt(new Date());
         setSelectedRange("custom");
       },
       timeZone,
     }),
-    [selectedRange, customRange, timeZone],
+    [selectedRange, customRange, customAppliedAt, timeZone],
   );
 
   return (

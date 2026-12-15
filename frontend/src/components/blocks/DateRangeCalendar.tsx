@@ -28,6 +28,24 @@ const getSummary = (range: DateRange | undefined): string => {
   return `${formatRange(range.from, range.to)} · ${days} ${days === 1 ? "day" : "days"}`;
 };
 
+const trapFocus = (panel: HTMLElement, e: KeyboardEvent) => {
+  const focusable = [
+    ...panel.querySelectorAll<HTMLElement>("button:enabled, select:enabled"),
+  ].filter((el) => el.tabIndex >= 0);
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  const isInside = panel.contains(active);
+
+  if (e.shiftKey && (!isInside || active === first)) {
+    e.preventDefault();
+    last?.focus();
+  } else if (!e.shiftKey && (!isInside || active === last)) {
+    e.preventDefault();
+    first?.focus();
+  }
+};
+
 const DateRangeCalendar: FC<DateRangeCalendarProps> = ({
   initialRange,
   triggerRef,
@@ -65,8 +83,13 @@ const DateRangeCalendar: FC<DateRangeCalendarProps> = ({
     if (!isMobile) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && panelRef.current) trapFocus(panelRef.current, e);
+    };
+    document.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [isMobile]);
 

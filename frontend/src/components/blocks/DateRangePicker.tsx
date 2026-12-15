@@ -1,5 +1,6 @@
-import React, { lazy, Suspense, useCallback, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { FaRegCalendarAlt } from "react-icons/fa";
+import DateRangeCalendar from "./DateRangeCalendar";
 import styles from "./DateRangePicker.module.scss";
 import { useDateRange, dateRanges } from "../../hooks/useDateRange";
 import type { PresetRangeKey } from "../../types/charts";
@@ -8,8 +9,6 @@ import {
   fromDateKey,
   type CustomRange,
 } from "../../utils/dateRange";
-
-const DateRangeCalendar = lazy(() => import("./DateRangeCalendar"));
 
 const DateRangePicker: React.FC = () => {
   const { selectedRange, setSelectedRange, customRange, setCustomRange } =
@@ -77,14 +76,12 @@ const DateRangePicker: React.FC = () => {
       {customLabel && <div className={styles.mobileRange}>{customLabel}</div>}
 
       {open && (
-        <Suspense fallback={null}>
-          <DateRangeCalendar
-            initialRange={customRange}
-            triggerRef={triggerRef}
-            onApply={apply}
-            onClose={close}
-          />
-        </Suspense>
+        <DateRangeCalendar
+          initialRange={customRange}
+          triggerRef={triggerRef}
+          onApply={apply}
+          onClose={close}
+        />
       )}
     </div>
   );

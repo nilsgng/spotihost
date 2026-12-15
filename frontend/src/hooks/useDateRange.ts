@@ -11,6 +11,7 @@ export interface DateRangeContextType {
   selectedRange: DateRangeKey;
   setSelectedRange: (range: PresetRangeKey) => void;
   customRange: CustomRange | null;
+  customAppliedAt: Date | null;
   setCustomRange: (range: CustomRange) => void;
   timeZone: string;
 }
@@ -108,7 +109,9 @@ export const useDateRange = () => {
         };
         const endOfRange = getEndOfDay(fromDateKey(to));
         start = fromDateKey(from);
-        end = endOfRange < now ? endOfRange : now;
+        const appliedAt = context.customAppliedAt;
+        const latest = appliedAt && appliedAt > now ? appliedAt : now;
+        end = endOfRange < latest ? endOfRange : latest;
         break;
       }
 
@@ -118,7 +121,13 @@ export const useDateRange = () => {
     }
 
     return { startDate: start, endDate: end };
-  }, [context.selectedRange, context.customRange, context.timeZone, now]);
+  }, [
+    context.selectedRange,
+    context.customRange,
+    context.customAppliedAt,
+    context.timeZone,
+    now,
+  ]);
 
   const startUtcIso = useMemo(() => startDate.toISOString(), [startDate]);
   const endUtcIso = useMemo(() => endDate.toISOString(), [endDate]);
