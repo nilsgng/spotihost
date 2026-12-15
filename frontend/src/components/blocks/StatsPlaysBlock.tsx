@@ -2,11 +2,12 @@ import { type FC } from "react";
 import { FaPlay } from "react-icons/fa";
 import StatBlock from "../ui/StatBlock";
 import { usePlaysCount } from "../../hooks/usePlaysCount";
+import type { DateRangeKey } from "../../types/charts";
 
 interface StatsPlaysBlockProps {
   startDate: string;
   endDate: string;
-  selectedRange: string;
+  selectedRange: DateRangeKey;
 }
 
 const StatsPlaysBlock: FC<StatsPlaysBlockProps> = ({

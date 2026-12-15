@@ -9,6 +9,8 @@ from .utils import (
     get_utc_dt,
     get_local_timezone,
     generate_buckets,
+    generate_custom_buckets,
+    get_trunc_level,
     apply_entity_filter,
     calculate_alltime_range
 )
@@ -60,11 +62,7 @@ def get_total_minutes(
 
         return {"buckets": generate_buckets("alltime", bucket_start_dt, bucket_end_dt, data_map, user_tz)}
 
-    trunc_level = "day" 
-    if range_key == "1d":
-        trunc_level = "hour"
-    elif range_key == "1y":
-        trunc_level = "month"
+    trunc_level = get_trunc_level(range_key, start_dt, end_dt, user_tz)
 
     trunc_expr = func.date_trunc(
         trunc_level,
@@ -82,6 +80,9 @@ def get_total_minutes(
             local_dt = row.bucket_time.replace(tzinfo=user_tz)
             utc_key = local_dt.astimezone(dt_timezone.utc)
             data_map[utc_key] = int(row.seconds / 60)
+
+    if range_key == "custom":
+        return {"buckets": generate_custom_buckets(start_dt, end_dt, data_map, user_tz)}
 
     buckets = generate_buckets(range_key, start_dt, end_dt, data_map, user_tz)
 

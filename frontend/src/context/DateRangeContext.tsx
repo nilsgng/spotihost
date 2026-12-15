@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { DateRangeContext, type DateRangeKey } from "../hooks/useDateRange";
+import { DateRangeContext } from "../hooks/useDateRange";
+import type { DateRangeKey } from "../types/charts";
+import type { CustomRange } from "../utils/dateRange";
 
 export const DateRangeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [selectedRange, setSelectedRange] = useState<DateRangeKey>("4w");
+  const [customRange, setCustomRange] = useState<CustomRange | null>(null);
   const [timeZone] = useState<string>(() => {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -19,9 +22,14 @@ export const DateRangeProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       selectedRange,
       setSelectedRange,
+      customRange,
+      setCustomRange: (range: CustomRange) => {
+        setCustomRange(range);
+        setSelectedRange("custom");
+      },
       timeZone,
     }),
-    [selectedRange, timeZone],
+    [selectedRange, customRange, timeZone],
   );
 
   return (

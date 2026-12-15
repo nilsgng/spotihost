@@ -1,3 +1,13 @@
+.wrapper {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+
+  @media (max-width: 768px) {
+    width: 100%;
+  }
+}
+
 .container {
   display: flex;
   gap: 0.5rem;
@@ -72,5 +82,26 @@
   }
   .shortLabel {
     display: inline;
+  }
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.2rem;
+  white-space: nowrap;
+}
+
+.mobileRange {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--text-soft);
+    font-size: 0.8125rem;
+    text-align: right;
   }
 }

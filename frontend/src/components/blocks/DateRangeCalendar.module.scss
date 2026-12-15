@@ -1,0 +1,274 @@
+.panel {
+  z-index: 1050;
+  background-color: var(--block-dark);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  button,
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: -2px;
+  }
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 20rem;
+  padding: 1rem;
+  border-radius: var(--block-border-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1045;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem calc(1rem + env(safe-area-inset-right, 0px))
+    calc(1rem + env(safe-area-inset-bottom, 0px))
+    calc(1rem + env(safe-area-inset-left, 0px));
+  border-width: 1px 0 0;
+  border-radius: 1rem 1rem 0 0;
+}
+
+.months,
+.month {
+  position: relative;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.dropdowns {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.dropdownRoot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+
+  &:hover {
+    color: var(--primary-green);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--white);
+    outline-offset: 2px;
+  }
+}
+
+.dropdown {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  border: none;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+  font-size: 1rem;
+  color-scheme: dark;
+
+  option {
+    background-color: var(--block-dark);
+    color: var(--white);
+  }
+}
+
+.captionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: var(--text-secondary);
+}
+
+.nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+}
+
+.navButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+
+  &:hover:not([aria-disabled="true"]) {
+    background: rgba(34, 197, 94, 0.05);
+
+    .chevron {
+      fill: var(--primary-green);
+    }
+  }
+
+  &[aria-disabled="true"] {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+}
+
+.weekday {
+  padding-bottom: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.day {
+  height: 2.375rem;
+  padding: 0;
+  text-align: center;
+
+  @media (max-width: 768px) {
+    height: 2.75rem;
+  }
+}
+
+.dayButton {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  &:hover:not(:disabled) {
+    background: rgba(34, 197, 94, 0.15);
+  }
+}
+
+.today {
+  color: var(--primary-green);
+  font-weight: 600;
+}
+
+.disabled {
+  color: var(--text-secondary);
+  opacity: 0.4;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.rangeMiddle {
+  background: rgba(34, 197, 94, 0.12);
+
+  .dayButton {
+    border-radius: 0;
+  }
+}
+
+.rangeStart,
+.rangeEnd {
+  background: rgba(34, 197, 94, 0.12);
+
+  .dayButton,
+  .dayButton:hover:not(:disabled) {
+    background: var(--primary-green);
+    color: #06210f;
+    font-weight: 600;
+  }
+}
+
+.rangeStart {
+  border-radius: 6px 0 0 6px;
+}
+
+.rangeEnd {
+  border-radius: 0 6px 6px 0;
+}
+
+.rangeStart.rangeEnd {
+  border-radius: 6px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.summary {
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+}
+
+.apply {
+  flex-shrink: 0;
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--primary-green);
+  color: #06210f;
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+
+  @media (max-width: 768px) {
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+  }
+}

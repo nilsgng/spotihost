@@ -6,6 +6,9 @@ from app.database import get_db
 from app.models import Listen, Track
 from .utils import (
     RangeKey,
+    average,
+    generate_custom_buckets,
+    get_trunc_level,
     get_utc_dt,
     get_local_timezone,
     calculate_alltime_range
@@ -191,12 +194,11 @@ def get_avg_song_length_buckets(
         interval_days = 3 if range_key == "3m" else 7
 
         # Get daily averages
+        day_expr = func.date_trunc('day', Listen.played_at.op('AT TIME ZONE')(user_tz.key))
         daily_agg = query.with_entities(
-            func.date_trunc('day', Listen.played_at.op('AT TIME ZONE')(user_tz.key)).label('bucket_day'),
+            day_expr.label('bucket_day'),
             (func.avg(Track.duration) / 60.0).label('avg_minutes')
-        ).group_by(
-            func.date_trunc('day', Listen.played_at.op('AT TIME ZONE')(user_tz.key))
-        ).all()
+        ).group_by(day_expr).all()
 
         # Build daily data map with UTC keys
         daily_map = {}
@@ -209,11 +211,7 @@ def get_avg_song_length_buckets(
         return _generate_average_buckets(range_key, start_dt, end_dt, daily_map, user_tz, interval_days)
 
     # Determine truncation level based on range
-    trunc_level = "day"
-    if range_key == "1d":
-        trunc_level = "hour"
-    elif range_key == "1y":
-        trunc_level = "month"
+    trunc_level = get_trunc_level(range_key, start_dt, end_dt, user_tz)
 
     trunc_expr = func.date_trunc(
         trunc_level,
@@ -231,6 +229,9 @@ def get_avg_song_length_buckets(
             local_dt = row.bucket_time.replace(tzinfo=user_tz)
             utc_key = local_dt.astimezone(dt_timezone.utc)
             data_map[utc_key] = float(row.avg_minutes)
+
+    if range_key == "custom":
+        return generate_custom_buckets(start_dt, end_dt, data_map, user_tz, average(2))
 
     return _generate_buckets_for_avg(range_key, start_dt, end_dt, data_map, user_tz)
 

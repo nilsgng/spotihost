@@ -10,6 +10,8 @@ from .utils import (
     calculate_alltime_range,
     apply_entity_filter,
     generate_buckets,
+    generate_custom_buckets,
+    get_trunc_level,
     get_utc_dt,
     get_local_timezone
 )
@@ -66,11 +68,7 @@ def get_plays_buckets(
         return generate_buckets("alltime", start_dt, end_dt, data_map, user_tz)
     
     # Determine truncation level for DB
-    trunc_level = "day"
-    if range_key == "1d":
-        trunc_level = "hour"
-    elif range_key == "1y":
-        trunc_level = "month"
+    trunc_level = get_trunc_level(range_key, start_dt, end_dt, user_tz)
 
     trunc_expr = func.date_trunc(
         trunc_level,
@@ -89,6 +87,9 @@ def get_plays_buckets(
             utc_key = local_dt.astimezone(dt_timezone.utc)
             data_map[utc_key] = int(row.play_count)
     
+    if range_key == "custom":
+        return generate_custom_buckets(start_dt, end_dt, data_map, user_tz)
+
     return generate_buckets(range_key, start_dt, end_dt, data_map, user_tz)
 
 

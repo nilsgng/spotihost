@@ -1,4 +1,6 @@
-export type RangeKey = "1d" | "1w" | "4w" | "3m" | "6m" | "1y" | "alltime";
+export type PresetRangeKey = "1d" | "1w" | "4w" | "3m" | "6m" | "1y" | "alltime";
+
+export type DateRangeKey = PresetRangeKey | "custom";
 
 export interface Bucket {
   label: string;

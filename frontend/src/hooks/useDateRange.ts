@@ -1,14 +1,21 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-
-export type DateRangeKey = "1d" | "1w" | "4w" | "3m" | "6m" | "1y" | "alltime";
+import type { DateRangeKey, PresetRangeKey } from "../types/charts";
+import {
+  fromDateKey,
+  getEndOfDay,
+  toDateKey,
+  type CustomRange,
+} from "../utils/dateRange";
 
 export interface DateRangeContextType {
   selectedRange: DateRangeKey;
-  setSelectedRange: (range: DateRangeKey) => void;
+  setSelectedRange: (range: PresetRangeKey) => void;
+  customRange: CustomRange | null;
+  setCustomRange: (range: CustomRange) => void;
   timeZone: string;
 }
 
-export type DateRanges = Record<DateRangeKey, { label: string; days: number }>;
+export type DateRanges = Record<PresetRangeKey, { label: string; days: number }>;
 
 export const dateRanges: DateRanges = {
   "1d": { label: "1D", days: 1 },
@@ -44,7 +51,7 @@ export const useDateRange = () => {
   }, []);
 
   const { startDate, endDate } = useMemo(() => {
-    const end = now;
+    let end = now;
     let start: Date;
 
     switch (context.selectedRange) {
@@ -94,13 +101,24 @@ export const useDateRange = () => {
         start = new Date("2000-01-01T00:00:00Z");
         break;
 
+      case "custom": {
+        const { from, to } = context.customRange ?? {
+          from: toDateKey(now),
+          to: toDateKey(now),
+        };
+        const endOfRange = getEndOfDay(fromDateKey(to));
+        start = fromDateKey(from);
+        end = endOfRange < now ? endOfRange : now;
+        break;
+      }
+
       default:
         start = new Date(now);
         start.setDate(start.getDate() - 7);
     }
 
     return { startDate: start, endDate: end };
-  }, [context.selectedRange, context.timeZone, now]);
+  }, [context.selectedRange, context.customRange, context.timeZone, now]);
 
   const startUtcIso = useMemo(() => startDate.toISOString(), [startDate]);
   const endUtcIso = useMemo(() => endDate.toISOString(), [endDate]);
@@ -108,6 +126,8 @@ export const useDateRange = () => {
   return {
     selectedRange: context.selectedRange,
     setSelectedRange: context.setSelectedRange,
+    customRange: context.customRange,
+    setCustomRange: context.setCustomRange,
     startDate,
     endDate,
     startUtcIso,

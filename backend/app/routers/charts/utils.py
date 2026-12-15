@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Literal, Any, Dict
+from typing import Optional, Literal, Any, Callable, Dict
 from sqlalchemy.orm import Session, Query
 from sqlalchemy import func
 from app.models import Listen, Track, Artist, Album, track_artists, track_album
@@ -9,7 +9,7 @@ from sqlalchemy import select
 from zoneinfo import ZoneInfo
 from dateutil import rrule
 
-RangeKey = Literal["1d", "1w", "4w", "3m", "6m", "1y", "alltime"]
+RangeKey = Literal["1d", "1w", "4w", "3m", "6m", "1y", "alltime", "custom"]
 
 def get_utc_dt(iso_str: str) -> datetime:
     """Parse ISO string to timezone-aware UTC datetime."""
@@ -147,4 +147,110 @@ def generate_buckets(
                 "start": dt.isoformat()
             })
 
+    return buckets
+
+
+def _custom_bucket_size(start_local: datetime, end_local: datetime) -> tuple[str, int]:
+    """Pick bucket unit and step for a custom range based on its length in days."""
+    days = (end_local.date() - start_local.date()).days + 1
+    if days <= 1:
+        return "hour", 1
+    if days <= 31:
+        return "day", 1
+    if days <= 92:
+        return "day", 3
+    if days <= 183:
+        return "day", 7
+    if days <= 3 * 366:
+        return "month", 1
+    return "year", 1
+
+
+def get_trunc_level(
+    range_key: RangeKey,
+    start_dt_utc: datetime,
+    end_dt_utc: datetime,
+    user_tz: ZoneInfo
+) -> str:
+    """Determine the date_trunc level used to aggregate a range."""
+    if range_key == "1d":
+        return "hour"
+    if range_key == "1y":
+        return "month"
+    if range_key == "custom":
+        return _custom_bucket_size(
+            start_dt_utc.astimezone(user_tz), end_dt_utc.astimezone(user_tz)
+        )[0]
+    return "day"
+
+
+def average(digits: Optional[int] = None) -> Callable[[list], Any]:
+    """Build a combine function that averages values, or returns None if empty."""
+    def combine(values: list):
+        return round(sum(values) / len(values), digits) if values else None
+    return combine
+
+
+def generate_custom_buckets(
+    start_dt_utc: datetime,
+    end_dt_utc: datetime,
+    data_map: Dict[datetime, Any],
+    user_tz: ZoneInfo,
+    combine: Callable[[list], Any] = sum
+) -> list[dict]:
+    """
+    Generate time buckets covering a custom range completely.
+    First and last bucket may be partial. data_map is keyed by UTC bucket start.
+    """
+    start_local = start_dt_utc.astimezone(user_tz)
+    end_local = end_dt_utc.astimezone(user_tz)
+    if start_local > end_local:
+        return []
+
+    unit, step = _custom_bucket_size(start_local, end_local)
+    buckets = []
+
+    def add(label: str, keys: list[datetime]):
+        buckets.append({
+            "label": label,
+            "value": combine([data_map[k] for k in keys if k in data_map]),
+            "start": keys[0].isoformat()
+        })
+
+    if unit == "hour":
+        current = start_local.replace(minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+        while current <= end_dt_utc:
+            local = current.astimezone(user_tz)
+            add(local.strftime("%H:%M"), [current])
+            current += timedelta(hours=1)
+        return buckets
+
+    current = start_local.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    if unit == "day":
+        while current <= end_local:
+            days = [
+                day for day in (current + timedelta(days=i) for i in range(step))
+                if day <= end_local
+            ]
+            if len(days) == 1:
+                label = days[0].strftime("%d %b")
+            else:
+                label = f"{days[0].strftime('%d/%m')} - {days[-1].strftime('%d/%m')}"
+            add(label, [day.astimezone(timezone.utc) for day in days])
+            current += timedelta(days=step)
+        return buckets
+
+    current = current.replace(day=1)
+    if unit == "year":
+        current = current.replace(month=1)
+    while current <= end_local:
+        add(
+            current.strftime("%b %Y" if unit == "month" else "%Y"),
+            [current.astimezone(timezone.utc)]
+        )
+        if unit == "year" or current.month == 12:
+            current = current.replace(year=current.year + 1, month=1)
+        else:
+            current = current.replace(month=current.month + 1)
     return buckets

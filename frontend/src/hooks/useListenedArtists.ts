@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import type { DateRangeKey } from "../types/charts";
+import { getPreviousRange } from "../utils/dateRange";
 
 interface UseListenedArtistsReturn {
   artistCount: number;
@@ -10,7 +12,7 @@ interface UseListenedArtistsReturn {
 export const useListenedArtists = (
   start: string,
   end: string,
-  timeRange: string,
+  timeRange: DateRangeKey,
 ): UseListenedArtistsReturn => {
   const [artistCount, setArtistCount] = useState<number>(0);
   const [previousArtistCount, setPreviousArtistCount] = useState<number>(0);
@@ -42,65 +44,11 @@ export const useListenedArtists = (
       setError(null);
 
       try {
-        const startDate = new Date(start);
-        const endDate = new Date(end);
-
-        let previousStart: Date, previousEnd: Date;
-
-        switch (timeRange) {
-          case "1d":
-            previousStart = new Date(startDate.getTime() - 24 * 60 * 60 * 1000);
-            previousEnd = new Date(endDate.getTime() - 24 * 60 * 60 * 1000);
-            break;
-          case "1w":
-            previousStart = new Date(
-              startDate.getTime() - 7 * 24 * 60 * 60 * 1000,
-            );
-            previousEnd = new Date(endDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-            break;
-          case "4w":
-            previousStart = new Date(
-              startDate.getTime() - 28 * 24 * 60 * 60 * 1000,
-            );
-            previousEnd = new Date(
-              endDate.getTime() - 28 * 24 * 60 * 60 * 1000,
-            );
-            break;
-          case "3m":
-            previousStart = new Date(
-              startDate.getTime() - 90 * 24 * 60 * 60 * 1000,
-            );
-            previousEnd = new Date(
-              endDate.getTime() - 90 * 24 * 60 * 60 * 1000,
-            );
-            break;
-          case "6m":
-            previousStart = new Date(
-              startDate.getTime() - 182 * 24 * 60 * 60 * 1000,
-            );
-            previousEnd = new Date(
-              endDate.getTime() - 182 * 24 * 60 * 60 * 1000,
-            );
-            break;
-          case "1y":
-            previousStart = new Date(
-              startDate.getTime() - 365 * 24 * 60 * 60 * 1000,
-            );
-            previousEnd = new Date(
-              endDate.getTime() - 365 * 24 * 60 * 60 * 1000,
-            );
-            break;
-          default:
-            previousStart = startDate;
-            previousEnd = endDate;
-        }
+        const previous = getPreviousRange(start, end, timeRange);
 
         const [currentCount, prevCount] = await Promise.all([
           fetchListenedArtists(start, end),
-          fetchListenedArtists(
-            previousStart.toISOString(),
-            previousEnd.toISOString(),
-          ),
+          fetchListenedArtists(previous.start, previous.end),
         ]);
 
         setArtistCount(currentCount);

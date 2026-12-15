@@ -2,11 +2,12 @@ import { type FC } from "react";
 import { FaUsers } from "react-icons/fa";
 import StatBlock from "../ui/StatBlock";
 import { useListenedArtists } from "../../hooks/useListenedArtists";
+import type { DateRangeKey } from "../../types/charts";
 
 interface StatsArtistsBlockProps {
   startDate: string;
   endDate: string;
-  selectedRange: string;
+  selectedRange: DateRangeKey;
 }
 
 const StatsArtistsBlock: FC<StatsArtistsBlockProps> = ({
